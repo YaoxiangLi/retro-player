@@ -17,7 +17,7 @@ export class EmulatorManager {
     frame.style.cssText = 'display:block;border:0;width:100%;';
     frame.style.aspectRatio = String(system.aspectRatio);
     const romURL = URL.createObjectURL(blob);
-    const session = { frame, romURL, started: false };
+    const session = { frame, romURL, core: system.core, started: false };
     this.session = session;
     this.onStatus('loading-assets', 'Loading emulator assets…');
 
@@ -64,16 +64,19 @@ export class EmulatorManager {
     clearTimeout(session.timeout);
     URL.revokeObjectURL(romURL);
     if (session.started) {
-      // Moving focus out of the game checkpoints SRAM. The local runtime holds
-      // this Web Lock until IndexedDB finishes the write.
-      const prior = document.activeElement;
-      frame.contentWindow.focus();
-      if (prior && prior !== frame && prior !== document.body) prior.focus({preventScroll:true});
-      else window.focus();
-      frame.blur();
       const lockName = 'retro-player:checkpoint:' + playerURL.pathname;
       this.closing = (async () => {
-        if (navigator.locks) await navigator.locks.request(lockName, () => {});
+        // mGBA buffers cartridge writes for at least 16 emulated frames.
+        // Use the host timer because navigation can hide the player document.
+        if (session.core === 'gba') await new Promise(resolve => setTimeout(resolve, 750));
+        const manager = frame.contentWindow.EJS_emulator.gameManager;
+        const save = () => new Promise(resolve => manager.saveSaveFiles(resolve));
+        try {
+          if (navigator.locks) await navigator.locks.request(lockName, save);
+          else await save();
+        } catch (error) {
+          this.onStatus('error', 'Could not finish saving: ' + error.message);
+        }
         frame.style.display = 'none';
         await new Promise(resolve => {
           const remove = () => {

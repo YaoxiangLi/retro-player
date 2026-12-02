@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Install the upstream release runtime and its four mGBA builds.
+# Install the upstream release runtime and its mGBA and melonDS builds.
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -45,7 +45,7 @@ fi
 loader=$(find . -type f -path '*/data/loader.js' -print -quit)
 [[ -n "$loader" ]] || { echo "Missing data/loader.js in release archive" >&2; exit 1; }
 data=$(dirname "$loader")
-for path in emulator.min.js emulator.min.css cores/mgba-wasm.data cores/mgba-legacy-wasm.data cores/mgba-thread-wasm.data cores/mgba-thread-legacy-wasm.data cores/reports/mgba.json; do
+for path in emulator.min.js emulator.min.css cores/mgba-wasm.data cores/mgba-legacy-wasm.data cores/mgba-thread-wasm.data cores/mgba-thread-legacy-wasm.data cores/reports/mgba.json cores/melonds-wasm.data cores/melonds-legacy-wasm.data cores/melonds-thread-wasm.data cores/melonds-thread-legacy-wasm.data cores/reports/melonds.json; do
     [[ -s "$data/$path" ]] || { echo "Missing upstream runtime file $path" >&2; exit 1; }
 done
 # Preserve notices shipped alongside the data directory.
@@ -55,9 +55,9 @@ while IFS= read -r -d '' notice; do
     mkdir -p "$dest/notices/$(dirname "$relative")"
     cp "$notice" "$dest/notices/$relative"
 done < <(find . -type f \( -iname '*license*' -o -iname '*copying*' -o -iname '*notice*' \) -print0)
-# Retain the tested GBA runtime and all common assets.
+# Retain the GBA and DS runtimes and all common assets.
 find "$data/cores" -maxdepth 1 -type f -name '*.data' ! -name 'mgba-*.data' ! -name 'melonds-*.data' -delete
 rm -f "$data/cores/ppsspp-assets.zip"
 python3 "$root/scripts/patch-runtime.py" "$data"
 mv "$data" "$dest/data"
-echo "Installed EmulatorJS 4.2.3 and mGBA in $dest/data."
+echo "Installed EmulatorJS 4.2.3 with mGBA and melonDS in $dest/data."

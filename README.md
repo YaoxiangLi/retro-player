@@ -54,8 +54,8 @@ NODE_PATH=/tmp/retro-qa/node_modules node tests/browser.cjs
 - For import failures, check the raw cartridge format, available storage and permission to store site data. Archives and renamed unrelated files fail validation. Keep backups in case the browser evicts storage.
 - Current Chromium browsers are the automated test target. Firefox, Safari, Edge, physical controllers, mobile devices and sustained hardware frame pacing require separate qualification. Headless Chromium may deny the optional screen wake lock while gameplay continues. Fullscreen availability varies by device.
 
-## Licensing and future systems
+## Licensing and Nintendo DS support
 
-EmulatorJS uses GPL-3.0 and mGBA uses MPL-2.0. The installer retains the release data and upstream notices. No commercial cartridges or BIOS images are supplied. Import files you are legally entitled to use. [Vendor provenance and source links](vendor/emulatorjs/README.md)
+EmulatorJS and melonDS use GPL-3.0. mGBA uses MPL-2.0. The installer retains the release data and upstream notices. No commercial cartridges or BIOS images are supplied. Import files you are legally entitled to use. [Vendor provenance and source links](vendor/emulatorjs/README.md)
 
-Settings can store user-supplied NDS firmware locally. Import a raw .nds cartridge to launch the dual-screen player. Hardware compatibility, microphone and lid behavior still need testing. [Nintendo DS integration plan](future/NDS_IMPLEMENTATION.md)
+Settings can store user-supplied NDS firmware locally. Import a raw .nds cartridge to launch the dual-screen player. Hardware compatibility, microphone and lid behavior still need testing. [Nintendo DS support and test coverage](future/NDS_IMPLEMENTATION.md)

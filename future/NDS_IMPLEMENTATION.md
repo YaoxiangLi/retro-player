@@ -1,12 +1,9 @@
-# Nintendo DS integration plan
+# Nintendo DS support
 
-Nintendo DS uses the bundled melonDS core. The registry reserves the nds system and a pair of 256 × 192 screens. The following checklist tracks hardware and compatibility qualification.
+Retro Player ships the melonDS core from EmulatorJS 4.2.3. It loads raw .nds cartridges from the browser library and starts them in DS mode. The player defaults to two vertically stacked 256 × 192 screens. Settings can import bios7.bin, bios9.bin and firmware.bin into IndexedDB. Each launch makes the imported files available in the core’s system directory.
 
-1. Install the matching melonDS core from the pinned EmulatorJS distribution. Select the documented nds system and confirm the active core and single-threaded compatibility on Pages. Measure audio underruns and frame pacing on desktop and mobile hardware with legally obtained DS homebrew.
-2. Settings accepts bios7.bin, bios9.bin and firmware.bin into IndexedDB. Missing-file status reflects filenames and supported sizes. Verify contents against the user's own trusted dump when diagnosing boot problems. Supply these files through the documented BIOS or external-files configuration for the selected core. Test boot with each file missing. DSi mode requires separate testing of dsi_bios7.bin, dsi_bios9.bin, dsi_firmware.bin, dsi_nand.bin and dsi_sd_card.bin as appropriate.
-3. Use the core's combined video output and its screen-layout options. Expose vertical, horizontal and adjustable layouts only after verifying both screens and their aspect ratios under resizing, rotation and fullscreen. Update the containing iframe aspect ratio with the chosen layout.
-4. Exercise the touch screen with mouse and touch at all four corners and center, including during simultaneous button presses. Confirm the core's pointer mapping after layout changes. Verify A/B/X/Y, shoulders, D-pad, Start and Select across keyboard and gamepad.
-5. Assess microphone support with explicit browser permission and denial handling. Verify lid close/open behavior and pause/resume before exposing either feature.
-6. Keep ROM hashes and save identifiers system-scoped. Exercise battery saves across browser restarts, state file round trips, slot switching and game switching. Record per-title browser, core build, BIOS configuration, audio, touch accuracy and frame pacing in a compatibility table before enabling Play.
+The Pages deployment test imports an original DS homebrew program, launches both ARM executables and checks the color rendered by the main display engine. The test runs in desktop Chromium without a firmware dump. ROM and save identifiers include the system and a SHA-256 hash of the cartridge.
 
-See the official [DS integration documentation](https://emulatorjs.org/docs/systems/nintendo-ds/).
+Physical controller mappings, stylus precision across screen layouts, microphone and lid input, DSi mode, and per-title save compatibility still need hardware testing. The automated battery-save and browser-restart tests exercise the GBA core.
+
+[Player guide](../PLAYER.md) · [Nintendo DS integration documentation](https://emulatorjs.org/docs/systems/nintendo-ds/)
