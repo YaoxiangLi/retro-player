@@ -135,6 +135,7 @@ if (require.main === module) {
         await (await import('./tests/data.js')).testStorage(await import('./js/data.js'));
       });
       await storagePage.close();
+      await require("./player-nds.cjs")(await browser.newPage(), PNG, url);
       const touchContext = await browser.newContext(require('playwright').devices['Pixel 7']);
       await verifyTouch(await touchContext.newPage(),PNG,url);
       await touchContext.close();
