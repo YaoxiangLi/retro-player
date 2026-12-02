@@ -8,13 +8,14 @@ function cartridge() {
       rom.writeUInt32LE(v, header + i * 4));
     code.forEach((v, i) => rom.writeUInt32LE(v, offset + i * 4));
   };
-  cpu(0x20, 0x4000, 0x02000000, [
+  // Keep executable bytes beyond the cartridge secure area.
+  cpu(0x20, 0x8000, 0x02000000, [
     0xe59f0024, 0xe59f1024, 0xe1c010b0, // POWCNT1
     0xe3a00301, 0xe3a01801, 0xe5801000, // normal display mode
     0xe3a00405, 0xe3a0101f, 0xe1c010b0, // red backdrop at 0x05000000
     0xeafffffe, 0xe1a00000, 0x04000304, 0x0000820f
   ]);
-  cpu(0x30, 0x8000, 0x03800000, [0xeafffffe]);
+  cpu(0x30, 0x10000, 0x03800000, [0xeafffffe]);
   rom.writeUInt32LE(rom.length, 0x80);
   rom.writeUInt32LE(0x4000, 0x84);
   function crc(bytes) {
@@ -31,7 +32,6 @@ function cartridge() {
 }
 
 module.exports = async function verifyDS(page, PNG, url) {
-  page.on('console', message => console.log('DS:', message.text()));
   page.on('pageerror', error => console.error('DS:', error.message));
   await page.goto(url);
   await page.locator('#romFiles').setInputFiles({
