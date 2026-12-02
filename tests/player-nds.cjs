@@ -31,6 +31,8 @@ function cartridge() {
 }
 
 module.exports = async function verifyDS(page, PNG, url) {
+  page.on('console', message => console.log('DS:', message.text()));
+  page.on('pageerror', error => console.error('DS:', error.message));
   await page.goto(url);
   await page.locator('#romFiles').setInputFiles({
     name: 'Dual screen.nds', mimeType: 'application/octet-stream', buffer: cartridge()
@@ -40,13 +42,15 @@ module.exports = async function verifyDS(page, PNG, url) {
   await canvas.waitFor({timeout:120000});
   for (let attempt = 0; attempt < 60; attempt++) {
     const {data,width,height} = PNG.sync.read(await canvas.screenshot());
-    for (const y of [0.25, 0.75]) {
-      const pos = 4 * (Math.floor(height*y)*width + Math.floor(width/2));
-      if (data[pos] > 180 && data[pos+1] < 75 && data[pos+2] < 75) {
-        await page.close();
-        return;
-      }
+    let red = 0;
+    for (let p = 0; p < data.length; p += 4) {
+      if (data[p] > 180 && data[p+1] < 75 && data[p+2] < 75) red++;
     }
+    if (red > width * height / 8) {
+      await page.close();
+      return;
+    }
+    if (attempt === 59) console.log({width, height, red, status: await page.locator('#state').textContent()});
     await page.waitForTimeout(250);
   }
   throw Error('Nintendo DS cartridge did not render its red backdrop');
