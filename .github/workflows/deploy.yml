@@ -1,0 +1,41 @@
+name: Deploy Retro Player
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - name: Prepare self-hosted runtime
+        run: |
+          if [ ! -d vendor/emulatorjs/data ]; then bash scripts/vendor-emulator.sh; fi
+          test -s vendor/emulatorjs/data/cores/mgba-wasm.data
+          test -s vendor/emulatorjs/data/cores/melonds-wasm.data
+          mkdir public
+          cp -R index.html player.html assets css js vendor README.md PLAYER.md future .nojekyll public/
+      - name: Verify gameplay under the repository subpath
+        run: |
+          npm install --prefix "$RUNNER_TEMP/qa" playwright@1.58.2 pngjs@7.0.0
+          "$RUNNER_TEMP/qa/node_modules/.bin/playwright" install --with-deps chromium
+          mkdir "$RUNNER_TEMP/web"
+          ln -s "$PWD/public" "$RUNNER_TEMP/web/retro-player"
+          python3 -m http.server 8000 --directory "$RUNNER_TEMP/web" &
+          NODE_PATH="$RUNNER_TEMP/qa/node_modules" node tests/browser.cjs
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+      - uses: actions/deploy-pages@v4
+        id: publish

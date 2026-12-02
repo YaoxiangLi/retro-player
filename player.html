@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data:">
+  <title>Game screen · Retro Player</title>
+  <style>
+    html, body, #game { width: 100%; height: 100%; margin: 0; background: #101013; overflow: hidden; }
+    html[data-pixelated] canvas { image-rendering: pixelated !important; }
+    html:not([data-pixelated]) canvas { image-rendering: auto !important; }
+  </style>
+  <script type="module" src="./js/player/frame.js"></script>
+</head>
+<body><div id="game"></div></body>
+</html>
