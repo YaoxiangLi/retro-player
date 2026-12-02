@@ -4,6 +4,7 @@ export function saveConfiguration(id, core, stateLocation) {
     EJS_gameName: id + '.' + core,
     EJS_gameID: parseInt(id.split('-').pop().slice(0, 13), 16),
     EJS_defaultOptions: {
+      ...(core === 'nds' ? {melonds_touch_mode: matchMedia('(pointer: coarse)').matches ? 'Touch' : 'Mouse'} : {}),
       'save-state-location': stateLocation,
       'save-save-interval': '30'
     }

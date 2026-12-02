@@ -10,7 +10,7 @@ window.startRetroPlayer = async ({ id, core, romURL, settings }, onStart, onErro
   if (core === 'nds') {
     for (const name of requiredBIOS) {
       const file = await getBIOS(name);
-      if (file) firmware['/system/' + name] = URL.createObjectURL(file);
+      if (file) firmware['/' + name] = URL.createObjectURL(file);
     }
   }
   Object.assign(window, {

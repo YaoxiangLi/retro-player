@@ -56,6 +56,10 @@ for path in [data / "src/GameManager.js", data / "emulator.min.js"]:
             'if(e)console.error(e);if(done)done()' if compact else
             'if (error) console.error(error); if (done) done();')
 
+# Store user-imported firmware alongside the ROM in the virtual filesystem.
+for name in ["src/GameManager.js", "emulator.min.js"]:
+    replace(data / name, 'savefile_directory = ', 'system_directory = /\\nsavefile_directory = ')
+
 for name in ["src/emulator.js", "src/GameManager.js", "emulator.min.js"]:
     path = data / name
     path.write_text("// Modified by Retro Player on 2026-12-02. See vendor/emulatorjs/README.md.\n"

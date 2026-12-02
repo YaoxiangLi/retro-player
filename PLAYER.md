@@ -1,4 +1,12 @@
-# Playing a Game Boy Advance cartridge
+# Playing a cartridge
+
+Choose **Import ROM** and select a raw .gba or .nds file. Open **Game Library** and select **Play**.
+
+## Nintendo DS
+
+The player boots DS cartridges directly with melonDS. Import your own bios7.bin, bios9.bin and firmware.bin under **Settings → Nintendo DS firmware** for games that need them. The default layout stacks the two screens. Use the mouse or touch the lower screen for stylus input. The emulator toolbar provides **Control Settings** for buttons and **Backend Core Options** for screen layout and touch mode.
+
+## Game Boy Advance
 
 Import a raw `.gba` file, then select Play. On a touchscreen, tap Start Game in the player to activate its touch controls. Click or tap the game screen to give it keyboard focus and enable audio. Move the pointer over the player or use the on-screen menu button to reveal the EmulatorJS toolbar.
 

@@ -132,7 +132,7 @@ for (const id of ['search','systemFilter','sort']) $(id).oninput = renderLibrary
 async function biosStatus() {
   const filenames = await listBIOS();
   const missing = requiredBIOS.filter(f => !filenames.includes(f));
-  $('biosStatus').textContent = (missing.length ? 'Missing ' + missing.join(', ') : 'All required files imported') +
+  $('biosStatus').textContent = (missing.length ? 'Optional for direct boot · Missing ' + missing.join(', ') : 'DS firmware imported') +
     (filenames.length ? ' · Stored ' + filenames.join(', ') : '');
 }
 $('biosPick').onclick = () => $('biosFiles').click();
