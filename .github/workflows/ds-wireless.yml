@@ -23,3 +23,8 @@ jobs:
       - name: Build public-domain local-wireless demo
         run: docker run --rm -v "$PWD/blocksds:/work" skylyrac/blocksds:slim-v1.16.0 make -C /work/examples/dswifi/local_multiplayer
       - run: node tests/link/nds.mjs pilas blocksds/examples/dswifi/local_multiplayer/dswifi_local_multiplayer.nds
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: radio-displays
+          path: ds-radio-*.ppm

@@ -1,5 +1,5 @@
 // Supply a local checkout of josepilas/pilas-melonds at the commit in HANDOFF.md.
-import {readFile} from 'node:fs/promises';
+import {readFile,writeFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import assert from 'node:assert/strict';
@@ -14,13 +14,25 @@ const room = await openDsLink({createCore,options,rom:wirelessFixture || ds.cart
 try {
   if (wirelessFixture) {
     function step(frames) { for (let i=0; i<frames; i++) room.step(); }
-    step(180);
+    step(300);
     room.setKeys(0, 1 << 10);
     room.setKeys(1, 1 << 11);
-    step(8);
+    step(60);
     room.setKeys(0, 0);
     room.setKeys(1, 0);
     step(240);
+    for (const player of [1,0]) {
+      room.setKeys(player,1);
+      step(60);
+      room.setKeys(player,0);
+      step(180);
+    }
+    for (const player of [0,1]) {
+      const rgba = room.pixels(player);
+      const rgb = Buffer.alloc(256*384*3);
+      for (let i=0,p=0; p<rgb.length; i+=4,p+=3) rgb.set(rgba.subarray(i,i+3),p);
+      await writeFile('ds-radio-' + player + '.ppm',Buffer.concat([Buffer.from('P6\n256 384\n255\n'),rgb]));
+    }
     assert.ok(room.packetsForwarded > 0, 'The DS host must generate local-wireless frames.');
     console.log('The DS pair forwarded ' + room.packetsForwarded + ' wireless packets.');
   } else {
