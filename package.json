@@ -1,0 +1,12 @@
+{
+  "name": "retro-player",
+  "private": true,
+  "scripts": {
+    "test": "node tests/dom.cjs && node tests/link/gba.mjs && playwright test --config tests/playwright.config.cjs",
+    "test:core": "node tests/link/gba.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.65.2",
+    "pngjs": "7.0.0"
+  }
+}

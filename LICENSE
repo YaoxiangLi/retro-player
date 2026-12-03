@@ -1,0 +1,5 @@
+The repository does not specify an open-source license for Retro Player's original
+application code. This notice grants no additional permissions.
+
+Third-party software retains its upstream licenses. See vendor/emulatorjs/README.md,
+the three COPYING files in vendor/emulatorjs, and vendor/mgba-link/LICENSE.
