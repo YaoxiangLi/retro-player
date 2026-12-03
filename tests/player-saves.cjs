@@ -103,6 +103,7 @@ async function verifySaves(page, PNG, url) {
   await click('Restart');
   await color(2);
 
+  await page.locator('#playMenu').click();
   await page.locator('#exit').click();
   await page.getByRole('link', {name:'Settings',exact:true}).click();
   await page.locator('#stateLocation').selectOption('download');
@@ -121,6 +122,7 @@ async function verifySaves(page, PNG, url) {
   // before checking battery persistence on the next boot.
   await setColor('x', 0);
   await setColor('z', 2);
+  await page.locator('#playMenu').click();
   await page.locator('#exit').click();
   await play.click();
   await color(2);

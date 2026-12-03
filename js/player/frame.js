@@ -1,3 +1,4 @@
+import {attachControls} from './controller-profile.js';
 import {gbaControls} from './input-manager.js';
 import {saveConfiguration} from './save-manager.js';
 
@@ -33,7 +34,10 @@ window.startRetroPlayer = async ({ id, core, romURL, settings }, onStart, onErro
     EJS_volume: settings.volume,
     EJS_CacheLimit: 0,
     EJS_ready: onReady,
-    EJS_onGameStart: onStart
+    EJS_onGameStart: () => {
+      attachControls(window.EJS_emulator, core);
+      onStart();
+    }
   });
 
   const loader = document.createElement('script');

@@ -24,8 +24,10 @@ jobs:
           if [ ! -d vendor/emulatorjs/data ]; then bash scripts/vendor-emulator.sh; fi
           test -s vendor/emulatorjs/data/cores/mgba-wasm.data
           test -s vendor/emulatorjs/data/cores/melonds-wasm.data
+          node tests/link/gba.mjs
           mkdir public
-          cp -R index.html player.html assets css js vendor README.md PLAYER.md future .nojekyll public/
+          cp -R *.html manifest.webmanifest sw.js assets css js vendor README.md PLAYER.md future .nojekyll public/
+          python3 scripts/build-offline.py public
       - name: Verify gameplay under the repository subpath
         run: |
           npm install --prefix "$RUNNER_TEMP/qa" playwright@1.58.2 pngjs@7.0.0
@@ -34,8 +36,24 @@ jobs:
           ln -s "$PWD/public" "$RUNNER_TEMP/web/retro-player"
           python3 -m http.server 8000 --directory "$RUNNER_TEMP/web" &
           NODE_PATH="$RUNNER_TEMP/qa/node_modules" node tests/browser.cjs
+          NODE_PATH="$RUNNER_TEMP/qa/node_modules" node tests/offline.cjs public
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public
       - uses: actions/deploy-pages@v4
         id: publish
+  platform-check:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          npm install --prefix "$RUNNER_TEMP/qa" playwright@1.58.2 pngjs@7.0.0
+          "$RUNNER_TEMP/qa/node_modules/.bin/playwright" install --with-deps ${{ matrix.engine }}
+          mkdir "$RUNNER_TEMP/web"
+          ln -s "$PWD" "$RUNNER_TEMP/web/retro-player"
+          python3 -m http.server 8000 --directory "$RUNNER_TEMP/web" &
+          NODE_PATH="$RUNNER_TEMP/qa/node_modules" node tests/platforms.cjs ${{ matrix.engine }}

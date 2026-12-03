@@ -439,3 +439,29 @@ button:focus-visible,a:focus-visible {
 
 
 .grid .icon { float: right; margin: 0 0 12px 12px; }
+
+header { padding-top:max(12px,env(safe-area-inset-top)); }
+.resume { margin-bottom:18px; }
+.tools { position:relative; display:flex; gap:8px; }
+#playActions { position:absolute; top:calc(100% + 6px); right:0; z-index:4; display:grid; min-width:170px; gap:4px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:6px; }
+#playActions button { text-align:left; }
+#speed[aria-pressed=true] { background:var(--accent); color:#21192d; }
+#pairDialog { max-width:min(90vw,400px); background:var(--panel); color:inherit; border:1px solid var(--line); border-radius:12px; }
+#pairDialog p { margin:1rem 0; }
+.playing header,.playing footer { display:none; }
+.playing main { padding:0; max-width:none; }
+.playing #emulator { display:flex; flex-direction:column; height:100vh; height:100dvh; background:#101115; padding:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left)); }
+.playing .heading { margin:0 auto 4px; width:min(100%,1100px); }
+.playing #gameTitle { font-size:clamp(16px,3vw,24px); letter-spacing:normal; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.playing #state { text-align:center; margin:0; font-size:14px; }
+.playing #screen { flex:1; min-height:0; width:100%; margin:0 auto; display:grid; place-items:center; }
+.playing #screen iframe { height:100%; max-height:100%; }
+.expanded #emulator { position:fixed; inset:0; z-index:8; }
+.expanded #screen { max-width:none!important; }
+.expanded #state { display:none; }
+button,nav a { min-height:44px; }
+@media(max-width:760px) { header {display:flex; flex-wrap:wrap; gap:4px;} nav {margin:0;} nav a {display:grid;place-items:center;} }
+.watch-panel { background:var(--panel); color:inherit; border:1px solid var(--line); border-radius:12px; max-width:min(430px,92vw); }
+.watch-panel input { display:block; width:100%; }
+.watch-panel p { margin:12px 0; }
+.watch-panel button { margin:6px 3px 0; }

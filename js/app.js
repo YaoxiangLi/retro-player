@@ -1,3 +1,5 @@
+import {openWatchHost} from './watch/host.js';
+import {identifyButtons} from './player/controller-profile.js';
 import {systemIcon} from './ui/system-icon.js';
 import {sizePlayer} from './core/display-manager.js';
 import {systems, requiredBIOS, importROM, listGames, getROM, markPlayed, removeGame, importBIOS, listBIOS, getSettings, setSettings} from './data.js';
@@ -11,6 +13,7 @@ const node = (tag, text, className) => {
   return element;
 };
 const byId = id => systems.find(system => system.id === id);
+let stopWatch;
 let games = [], current, version = 0, timer;
 function notify(message) {
   $('notice').textContent = message;
@@ -24,6 +27,13 @@ const emulator = new EmulatorManager($('screen'), (state, message) => {
 });
 function stop() {
   version++;
+  stopWatch?.();
+  stopWatch = null;
+  $('watchHost').hidden = true;
+  closeMenu();
+  leaveExpanded();
+  $('speed').disabled = true;
+  showSpeed(false);
   emulator.stop();
   current = null;
   $('exit').hidden = true;
@@ -32,8 +42,9 @@ function stop() {
 }
 function navigate() {
   const sections = [...document.querySelectorAll('main > section')];
-  const active = sections.find(el => el.id === location.hash.slice(1)) || $('home');
+  const active = sections.find(el => el.id === location.hash.slice(1)) || $('library');
   if (current && active.id !== 'emulator') stop();
+  document.body.classList.toggle('playing', active.id === 'emulator' && Boolean(current));
   sections.forEach(el => el.hidden = el !== active);
   document.querySelectorAll('nav a').forEach(a => {
     if (a.hash === '#' + active.id) a.setAttribute('aria-current', 'page');
@@ -58,19 +69,21 @@ async function play(game) {
     sizePlayer($('screen'),system,settings.scale);
     await emulator.launch(game, blob, system, settings);
     if (ticket !== version) return;
+    $('speed').disabled = false;
+    $('watchHost').hidden = !window.RTCPeerConnection;
     await markPlayed(game.id);
     await refresh();
   } catch (error) {
     if (ticket === version) $('state').textContent = error.message;
   }
 }
-function renderCards(container, items, recent = false) {
+function renderCards(container, items) {
   container.replaceChildren();
   container.className = 'grid';
   if (!items.length) {
     const empty = node('div', undefined, 'empty');
-    empty.append(node('strong', recent ? 'No recently played games' : 'No matching games'),
-      node('p', recent ? 'Your last played cartridges will appear here.' : 'Import a ROM or adjust your filters.'));
+    empty.append(node('strong', games.length ? 'No matching games' : 'Add your first game'),
+      node('p', games.length ? 'Try another title or system.' : 'Choose a .gba or .nds file from your device.'));
     container.append(empty);
   }
   for (const game of items) {
@@ -83,7 +96,7 @@ function renderCards(container, items, recent = false) {
     launch.disabled = !supported;
     launch.onclick = () => play(game);
     card.append(launch);
-    if (!recent) {
+    {
       const remove = node('button', 'Remove');
       remove.onclick = async () => {
         if (!confirm('Remove “' + game.title + '” from the library? Your saves stay on this device.')) return;
@@ -100,20 +113,16 @@ function renderLibrary() {
   const recentFirst = (a,b) => Number(new Date(b.lastPlayed || 0)) - Number(new Date(a.lastPlayed || 0));
   items.sort($('sort').value === 'name' ? (a,b) => a.title.localeCompare(b.title) : recentFirst);
   renderCards($('games'), items);
-  renderCards($('recent'), games.filter(g => g.lastPlayed).sort(recentFirst).slice(0,3), true);
+  document.querySelector('.filters').hidden = games.length < 2;
+  const latest = games.filter(game => game.lastPlayed).sort(recentFirst)[0];
+  $('resume').hidden = !latest;
+  if (latest) {
+    $('resume').textContent = 'Resume ' + latest.title;
+    $('resume').onclick = () => play(latest);
+  }
 }
 async function refresh() { games = await listGames(); renderLibrary(); }
-$('systemCount').textContent = String(systems.length).padStart(2,'0');
-for (const system of systems) {
-  const available = system.status === 'available';
-  const card = node('article', undefined, 'system card');
-  const icon = systemIcon(system);
-  const info = node('div');
-  info.append(node('h3', system.name), node('p', system.coreName + ' core'));
-  card.append(icon, info, node('span', available ? '● Available' : '◌ Planned', 'status ' + (available ? 'available' : '')));
-  $('systems').append(card);
-  $('systemFilter').add(new Option(system.name, system.id));
-}
+for (const system of systems) $('systemFilter').add(new Option(system.name, system.id));
 async function ingest(files) {
   for (const file of files) {
     try { await importROM(file); notify('Imported ' + file.name); }
@@ -166,3 +175,50 @@ async function initialize() {
   await Promise.all([refresh(), biosStatus()]);
 }
 initialize().catch(report);
+
+function showSpeed(enabled) {
+  $('speed').textContent = enabled ? '2×' : '1×';
+  $('speed').setAttribute('aria-pressed', String(enabled));
+}
+function toggleSpeed() {
+  const runtime = emulator.session?.frame.contentWindow.retroControls;
+  if (runtime) showSpeed(runtime.toggleSpeed());
+}
+$('speed').onclick = toggleSpeed;
+window.addEventListener('retro-speed', event => showSpeed(event.detail));
+window.addEventListener('keydown', event => {
+  if (event.code === 'KeyF' && current && !event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey) toggleSpeed();
+  if (event.key === 'Escape' && document.body.classList.contains('expanded')) leaveExpanded();
+});
+function closeMenu() {
+  $('playActions').hidden = true;
+  $('playMenu').setAttribute('aria-expanded', 'false');
+}
+$('playMenu').onclick = () => {
+  $('playActions').hidden = !$('playActions').hidden;
+  $('playMenu').setAttribute('aria-expanded', String(!$('playActions').hidden));
+};
+function leaveExpanded() {
+  document.body.classList.remove('expanded');
+  $('expand').textContent = 'Fullscreen';
+  if (document.fullscreenElement === $('emulator')) document.exitFullscreen().catch(report);
+}
+$('expand').onclick = async () => {
+  closeMenu();
+  if (document.body.classList.contains('expanded')) { leaveExpanded(); return; }
+  document.body.classList.add('expanded');
+  $('expand').textContent = 'Leave fullscreen';
+  try { await $('emulator').requestFullscreen?.(); } catch { /* The edge-to-edge layout is active. */ }
+};
+document.addEventListener('fullscreenchange', () => {
+  if (!document.fullscreenElement) leaveExpanded();
+});
+$('controls').onclick = () => {
+  closeMenu();
+  identifyButtons($('pairDialog'), current?.system, () => emulator.session?.frame.contentWindow.retroControls?.refreshPad());
+};
+
+$('watchHost').onclick = () => {
+  closeMenu();
+  try { stopWatch = openWatchHost(emulator.session?.frame); } catch (error) { report(error); }
+};

@@ -88,7 +88,11 @@ async function verifyGame(page, PNG) {
       throw Error('ROM did not render expected color for channel ' + channel);
     }
     await waitForColor(0);
+    await page.locator('#speed').click();
+    assert.equal(await page.locator('#speed').textContent(), '2×');
     await screen.click();
+    await page.keyboard.press('f');
+    assert.equal(await page.locator('#speed').textContent(), '1×');
     const player = page.frames().find(frame => frame.url().endsWith('/player.html'));
     await player.waitForFunction(() => {
       if (!window.audioMeter) return false;
@@ -110,7 +114,8 @@ async function verifyGame(page, PNG) {
     await player.evaluate(() => { testPads[0].buttons[0] = {pressed:false,value:0}; });
     await waitForColor(0);
     await player.evaluate(() => { window.testPads = []; });
-    await page.locator('#exit').click();
+    await page.locator('#playMenu').click();
+  await page.locator('#exit').click();
     await button.click();
     await waitForColor(0);
     assert.equal(await page.locator('#screen iframe').count(),1);
@@ -139,7 +144,10 @@ if (require.main === module) {
       const touchContext = await browser.newContext(require('playwright').devices['Pixel 7']);
       await verifyTouch(await touchContext.newPage(),PNG,url);
       await touchContext.close();
-      await verifyGame(await browser.newPage(), PNG);
+      const host = await browser.newPage();
+      await verifyGame(host, PNG);
+      await require('./watch.cjs').verifyWatch(host, await browser.newPage());
+      await host.close();
       await verifySaves(await browser.newPage(), PNG, url);
     } finally { await browser.close(); }
     const fs = require('node:fs/promises');

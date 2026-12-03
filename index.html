@@ -2,56 +2,27 @@
 <html lang="en">
   <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#111217">
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="apple-touch-icon" href="./assets/icon-180.png">
     <title>Retro Player</title>
     <link rel="stylesheet" href="css/main.css">
   </head>
   <body>
     <header>
-      <a class="brand" href="#home"><b class="logo" aria-hidden="true">▥</b> Retro Player</a>
+      <a class="brand" href="#library"><b class="logo" aria-hidden="true">▥</b> Retro Player</a>
       <nav aria-label="Main navigation">
-      <a href="#home">Home</a><a href="#library">Game Library</a><a href="#emulator">Emulator</a><a href="#settings">Settings</a><a href="#about">About</a></nav>
+      <a href="#library">Game Library</a><a href="#settings">Settings</a></nav>
     </header>
     <main>
-      <section id="home">
-        <div class="hero">
-          <div>
-            <small>PERSONAL GAME LIBRARY</small>
-            <h1>Your arcade<span>.</span></h1>
-            <p>Bring your cartridges to the browser.<br>Import a ROM to start playing on this device.</p>
-            <button class="primary import">↑ &nbsp; Import ROM</button>
-          <a class="button" href="#library">Open library ↗</a></div>
-          <div class="art" aria-hidden="true">
-            <div class="handheld">
-              <i class="cross"></i>
-              <div class="glass">
-              <img src="assets/landscape.png" alt=""><b>RETRO PLAYER</b></div>
-              <div class="ab">
-              <i></i><i></i></div>
-              <div class="speaker">
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="heading">
-          <h2>System select</h2>
-        <small><span id="systemCount"></span> SYSTEMS</small></div>
-        <div id="systems" class="systems">
-        </div>
-        <div class="heading">
-          <h2>Recently played</h2>
-        <a href="#library">View library →</a></div>
-        <div id="recent">
-        </div>
-      </section>
-      <section id="library" hidden>
-        <small>COLLECTION</small>
+      <section id="library">
         <div class="heading">
           <h1>Game library</h1>
-          <button class="primary import">↑ Import ROM</button>
+          <button class="primary import">Import game</button>
         </div>
-        <div class="filters">
+        <button id="resume" class="resume" hidden></button>
+        <div class="filters" hidden>
           <input id="search" type="search" placeholder="Search games" aria-label="Search games">
           <select id="systemFilter" aria-label="Filter by system">
             <option value="">All systems</option>
@@ -65,17 +36,26 @@
         </div>
       </section>
       <section id="emulator" hidden>
-        <small>PLAYER</small>
+
         <div class="heading">
           <h1 id="gameTitle">Emulator</h1>
-          <button id="exit" hidden>Exit game</button>
+          <div class="tools">
+            <button id="speed" disabled aria-label="Fast-forward" aria-pressed="false" title="Fast-forward (F)">1×</button>
+            <button id="playMenu" aria-expanded="false" aria-controls="playActions">Menu</button>
+            <div id="playActions" hidden>
+              <button id="expand">Fullscreen</button>
+              <button id="controls">Identify buttons</button>
+              <button id="watchHost" hidden>Invite to watch</button>
+              <button id="exit" hidden>Exit game</button>
+            </div>
+          </div>
         </div>
         <p id="state" role="status">Select a game from your library to play.</p>
         <div id="screen">
         </div>
-      <a class="button" href="#library">Open game library</a></section>
+      </section>
       <section id="settings" hidden>
-        <small>PREFERENCES</small>
+
         <h1>Settings</h1>
         <div class="panel">
           <h2>Playback defaults</h2>
@@ -104,22 +84,18 @@
           <button id="biosPick">Import firmware</button>
           <p id="biosStatus"></p>
         </div>
-      <a class="button" href="#library">Manage game library</a></section>
-      <section id="about" hidden>
-        <small>ABOUT</small>
-        <h1>Retro Player</h1>
-        <div class="panel">
-          <h2>A private, local arcade</h2>
-          <p>Retro Player uses EmulatorJS to play Game Boy Advance and Nintendo DS cartridges in your browser.</p>
-          <p>Import games and firmware you are entitled to use. Your library stays on this device. Export important saves before clearing browser data.</p>
-        <a href="README.md">Project documentation ↗</a></div>
+        <div class="panel"><h2>Offline play</h2>
+          <p>On iPhone or iPad, open the Share menu and choose Add to Home Screen. Open the installed app online once and wait for Ready offline.</p>
+          <p>Export important saves from the game toolbar before clearing browser storage.</p>
+        </div>
       </section>
     </main>
-    <footer>
-    Retro Player <span>Local browser emulation</span></footer>
+    <footer><span id="offlineStatus" role="status"></span></footer>
+    <dialog id="pairDialog"><h2>Identify buttons</h2><p id="pairPrompt"></p><button id="skipPad">Skip</button> <button id="closePad">Close</button></dialog>
     <input hidden type="file" id="romFiles" multiple accept=".gba,.nds"><input hidden type="file" id="biosFiles" multiple accept=".bin">
     <div role="status" id="notice" hidden>
     </div>
+    <script type="module" src="js/offline.js"></script>
     <script type="module" src="js/app.js"></script>
   </body>
 </html>

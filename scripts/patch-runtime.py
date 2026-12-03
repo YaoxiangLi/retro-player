@@ -60,6 +60,16 @@ for path in [data / "src/GameManager.js", data / "emulator.min.js"]:
 for name in ["src/GameManager.js", "emulator.min.js"]:
     replace(data / name, 'savefile_directory = ', 'system_directory = /\\nsavefile_directory = ')
 
+
+# Browser slot indices may be sparse after a controller disconnects.
+for name, event in [("src/emulator.js", "e"), ("emulator.min.js", "t")]:
+    path = data / name
+    old = f"this.gamepad.gamepads[{event}.gamepadIndex]"
+    source = path.read_text()
+    if source.count(old) != 4:
+        raise RuntimeError(f"Unexpected gamepad lookup in {path}")
+    path.write_text(source.replace(old, f"this.gamepad.gamepads.find(p=>p.index==={event}.gamepadIndex)"))
+
 for name in ["src/emulator.js", "src/GameManager.js", "emulator.min.js"]:
     path = data / name
     path.write_text("// Modified by Retro Player on 2026-12-02. See vendor/emulatorjs/README.md.\n"

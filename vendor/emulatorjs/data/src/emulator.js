@@ -1142,7 +1142,7 @@ class EmulatorJS {
             if (!this.gamepadLabels) return;
             for (let i = 0; i < this.gamepadSelection.length; i++) {
                 if (this.gamepadSelection[i] === "") {
-                    this.gamepadSelection[i] = this.gamepad.gamepads[e.gamepadIndex].id + "_" + this.gamepad.gamepads[e.gamepadIndex].index;
+                    this.gamepadSelection[i] = this.gamepad.gamepads.find(p=>p.index===e.gamepadIndex).id + "_" + this.gamepad.gamepads.find(p=>p.index===e.gamepadIndex).index;
                     break;
                 }
             }
@@ -3350,7 +3350,7 @@ class EmulatorJS {
     }
     gamepadEvent(e) {
         if (!this.started) return;
-        const gamepadIndex = this.gamepadSelection.indexOf(this.gamepad.gamepads[e.gamepadIndex].id + "_" + this.gamepad.gamepads[e.gamepadIndex].index);
+        const gamepadIndex = this.gamepadSelection.indexOf(this.gamepad.gamepads.find(p=>p.index===e.gamepadIndex).id + "_" + this.gamepad.gamepads.find(p=>p.index===e.gamepadIndex).index);
         if (gamepadIndex < 0) {
             return; // Gamepad not set anywhere
         }

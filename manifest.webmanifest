@@ -1,0 +1,14 @@
+{
+  "id": "./",
+  "name": "Retro Player",
+  "short_name": "Retro Player",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#101115",
+  "theme_color": "#111217",
+  "icons": [
+    {"src": "./assets/icon-192.png", "type": "image/png", "sizes": "192x192", "purpose": "any"},
+    {"src": "./assets/icon-512.png", "type": "image/png", "sizes": "512x512", "purpose": "any maskable"}
+  ]
+}

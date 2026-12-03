@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <title>Watch a friend · Retro Player</title>
+  <link rel="stylesheet" href="./css/main.css">
+  <style>
+    main { max-width: 56rem; padding: max(1rem,env(safe-area-inset-top)) max(1rem,env(safe-area-inset-right)) max(1rem,env(safe-area-inset-bottom)) max(1rem,env(safe-area-inset-left)); }
+    video { width: 100%; max-height: 80dvh; background: #101115; object-fit: contain; }
+    main > * { margin-bottom: 1rem; }
+  </style>
+</head>
+<body><main>
+  <h1>Watch a friend</h1>
+  <p id="status" role="status"></p>
+  <video id="game" autoplay muted playsinline controls hidden></video>
+  <button id="join" class="primary">Request to watch</button>
+  <button id="sound" hidden>Enable sound</button>
+  <a id="leave" class="button" href="./">Back to library</a>
+</main><script type="module" src="./js/watch/viewer.js"></script></body></html>
