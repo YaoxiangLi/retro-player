@@ -215,6 +215,7 @@ $('expand').onclick = async () => {
   $('expand').textContent = 'Leave fullscreen';
   try { await $('emulator').requestFullscreen?.(); } catch { /* The edge-to-edge layout is active. */ }
 };
+window.addEventListener('retro-exit-expanded', leaveExpanded);
 document.addEventListener('fullscreenchange', () => {
   if (!document.fullscreenElement) leaveExpanded();
 });

@@ -1,6 +1,10 @@
 // Use physical input indices so different Bluetooth modes can keep separate mappings.
 const actions = [[8,'A'], [0,'B'], [9,'X'], [1,'Y'], [4,'Up'], [5,'Down'], [6,'Left'],
   [7,'Right'], [10,'L'], [11,'R'], [3,'Start'], [2,'Select'], [27,'Fast-forward']];
+const gamepads = () => {
+  try { return Array.from(navigator.getGamepads?.() || []).filter(Boolean); }
+  catch { return []; }
+};
 const key = (pad, core) => 'retro.controller.v1.' + JSON.stringify([pad.id, pad.mapping, core]);
 
 function inputs(pad) {
@@ -29,7 +33,7 @@ export function identifyButtons(dialog, core, refresh) {
   };
   const poll = () => {
     if (!dialog.open || step >= steps.length) return;
-    const pads = Array.from(navigator.getGamepads?.() || []).filter(Boolean);
+    const pads = gamepads();
     if (!chosen) {
       chosen = pads.find(pad => pad.buttons.some(button => button.pressed));
       if (chosen) { skip.disabled = false; advance(); }
@@ -73,7 +77,7 @@ export function attachControls(runtime, core) {
     previous.clear();
   };
   function poll() {
-    const pads = Array.from(navigator.getGamepads?.() || []).filter(Boolean);
+    const pads = gamepads();
     const pad = pads.find(p => p.id + '_' + p.index === active) || pads[0];
     const id = pad ? pad.id + '_' + pad.index : '';
     if (id !== active) {
@@ -106,6 +110,7 @@ export function attachControls(runtime, core) {
   speed(false);
   poll();
   window.addEventListener('keydown', event => {
+    if (event.key === 'Escape') parent.dispatchEvent(new Event('retro-exit-expanded'));
     if (event.code === 'KeyF' && !event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey &&
         !runtime.isPopupOpen() && runtime.settingsMenu.style.display === 'none') {
       event.preventDefault();

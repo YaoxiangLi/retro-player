@@ -2,6 +2,14 @@
 
 Choose **Import ROM** and select a raw .gba or .nds file. Open **Game Library** and select **Play**.
 
+## Offline play, controllers and sharing
+
+Wait for **Ready offline** in the library on your first visit. On an iPhone or iPad, choose **Add to Home Screen** from the Share menu and let the installed app finish its own offline setup. Games and saves are stored in the browser profile. Export your saves before clearing site data or moving between browser and Home Screen profiles.
+
+Use **1× / 2×** or press **F** to toggle fast-forward. For a Bluetooth or USB controller, press a button to activate it. If buttons are out of order, open **Menu → Identify buttons** and follow the prompts. The last step can assign fast-forward. Choose **Fullscreen** in the same menu for an expanded view.
+
+While a game is running, choose **Menu → Invite to watch** and send the private link to a friend. Match their viewer code before approving them. Open the same menu to stop sharing. Watching needs an internet connection and a browser with game capture support. Invitations use PeerJS public signaling and its free relay when available. Each invite supports one viewer.
+
 ## Nintendo DS
 
 The player boots DS cartridges directly with melonDS. Import your own bios7.bin, bios9.bin and firmware.bin under **Settings → Nintendo DS firmware** for games that need them. The default layout stacks the two screens. Use the mouse or touch the lower screen for stylus input. The emulator toolbar provides **Control Settings** for buttons and **Backend Core Options** for screen layout and touch mode.

@@ -8,7 +8,7 @@ const sha = async bytes => Array.from(new Uint8Array(await crypto.subtle.digest(
 export const cartridgeHash = sha;
 export function newLinkInvite() { return {host:randomId(),key:inviteKey()}; }
 
-export async function connectRoom({invite,hosting,romHash,stream,approve,receiveSave,receiveKeys,onStream,onPause,onActive,onStatus}) {
+export function connectRoom({invite,hosting,romHash,stream,approve,receiveSave,receiveKeys,onStream,onPause,onActive,onStatus}) {
   if (!validId(invite.host) || !/^[a-f0-9]{64}$/.test(invite.key) || !/^[a-f0-9]{64}$/.test(romHash)) throw Error('Invalid link invitation or game hash.');
   const id = hosting ? invite.host : randomId();
   let other = hosting ? null : invite.host;
@@ -42,7 +42,7 @@ export async function connectRoom({invite,hosting,romHash,stream,approve,receive
     }
     if (typeof data !== 'string' || data.length > 1024) throw Error('Invalid link message.');
     const m=JSON.parse(data);
-    if (m.type === 'keys' && hosting && Number.isInteger(m.mask) && m.mask >= 0 && m.mask <= 1023) return receiveKeys(m.mask);
+    if (m.type === 'keys' && hosting && Number.isInteger(m.mask) && m.mask >= 0 && m.mask <= 4095) return receiveKeys(m.mask);
     if (m.type === 'pause') return onPause('Partner paused.');
     if (m.type === 'begin' && !receiving && Number.isInteger(m.size) && m.size>0 && m.size<=saveLimit &&
         /^[a-f0-9]{64}$/.test(m.digest) && m.kind === (hosting?'original':'checkpoint')) {
@@ -124,15 +124,16 @@ export async function connectRoom({invite,hosting,romHash,stream,approve,receive
     pause() {if(channel?.readyState==='open') send({type:'pause'});onPause('Paused.');},
     async sendSave(bytes) {
       if (!(bytes instanceof Uint8Array) || !bytes.length || bytes.length>saveLimit || channel?.readyState!=='open' || outgoing) throw Error('Cannot transfer this save.');
-      const digest=await sha(bytes);
+      const snapshot = bytes.slice();
+      const digest=await sha(snapshot);
       if(outgoing || closed) throw Error('Another transfer or disconnect interrupted the save.');
       let timer;
       try {
         await new Promise((resolve,reject)=>{
           outgoing={digest,resolve,reject};
           timer=setTimeout(()=>close('Partner did not confirm save storage.'),30000);
-          send({type:'begin',kind:hosting?'checkpoint':'original',size:bytes.length,digest});
-          for(let pos=0;pos<bytes.length;pos+=16384) channel.send(bytes.slice(pos,pos+16384));
+          send({type:'begin',kind:hosting?'checkpoint':'original',size:snapshot.length,digest});
+          for(let pos=0;pos<snapshot.length;pos+=16384) channel.send(snapshot.slice(pos,pos+16384));
           send({type:'end'});
         });
       } finally {clearTimeout(timer);outgoing=null;}

@@ -14,11 +14,11 @@ Visit `http://localhost:8000/retro-player/`. The runtime is included. To reprodu
 
 ## Library and gameplay
 
-Choose **Import ROM** or drop raw cartridges onto the page. The importer checks the extension and cartridge header, hashes the contents, and stores the original file in IndexedDB. Open Game Library to search, sort, filter, play or remove cartridges. Removing a ROM preserves its saves. Reimport the same bytes to recover the same identity.
+Choose **Import game** or drop raw cartridges onto the page. The importer checks the extension and cartridge header, hashes the contents, and stores the original file in IndexedDB. Open Game Library to search, sort, filter, play or remove cartridges. Removing a ROM preserves its saves. Reimport the same bytes to recover the same identity.
 
 The native player handles pause, restart, audio, controller remapping, touch controls and fullscreen. Click the game to focus input and unlock audio. Keyboard defaults are arrows, Z/X, A/S, Enter and Backspace. Settings controls starting volume, pixel filtering and fullscreen preference. Browser gesture requirements can require a second click for fullscreen.
 
-Use the game's own save menu for battery saves. Use the emulator toolbar to import/export a battery save, or capture and restore a complete save state. See the [player guide](PLAYER.md) for the separate file actions. Browser storage belongs to the site origin and browser profile. Clearing site data, private browsing or storage eviction can remove the entire library and saves. Export important saves first. ROMs, BIOS and saves remain on the device.
+Use the game's own save menu for battery saves. Use the emulator toolbar to import/export a battery save, or capture and restore a complete save state. See the [player guide](PLAYER.md) for the separate file actions. Browser storage belongs to the site origin and browser profile. Clearing site data, private browsing or storage eviction can remove the entire library and saves. Export important saves first. Solo ROMs, BIOS and saves remain on the device.
 
 ## Structure
 

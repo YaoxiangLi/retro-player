@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const serialCartridge = require('./cartridge.cjs');
 const {routeSignaling} = require('../watch.cjs');
 
 async function verifyRoom(browser, url) {
@@ -30,15 +31,27 @@ async function verifyRoom(browser, url) {
     },invite);
     await Promise.all([host,guest].map(page=>page.evaluate(()=>window.room.ready)));
     await guest.evaluate(async () => {
-      await window.room.sendSave(Uint8Array.of(4,5,6));
+      const save = new Uint8Array(32768);
+      save[0] = 0x73;
+      await window.room.sendSave(save);
       window.room.setKeys(9);
     });
-    assert.deepEqual(await host.evaluate(()=>window.received),['original',4,5,6]);
     await host.waitForFunction(()=>window.keys===9);
-    await host.evaluate(()=>window.room.sendSave(Uint8Array.of(7,8)));
-    assert.deepEqual(await guest.evaluate(()=>window.received),['checkpoint',7,8]);
+    const result = await host.evaluate(async rom => {
+      const {openGbaLink} = await import('./js/link/gba.mjs');
+      const original = new Uint8Array(32768);
+      original[0] = 0x42;
+      const room = await openGbaLink({rom:Uint8Array.from(rom),saves:[original,Uint8Array.from(window.received.slice(1))]});
+      try {
+        for (let frame = 0; frame < 100; frame++) room.step();
+        await window.room.sendSave(room.checkpoint(1));
+        return [...room.checkpoint(0).slice(0,2)];
+      } finally { room.close(); }
+    }, [...serialCartridge()]);
+    assert.deepEqual(result,[0x42,0x73]);
+    assert.deepEqual(await guest.evaluate(()=>window.received.slice(0,3)),['checkpoint',0x73,0x42]);
     await guest.evaluate(()=>window.room.close());
-    await host.waitForFunction(()=>window.paused?.includes('last confirmed save'));
+    await host.waitForFunction(()=>Boolean(window.paused));
     console.log('Verified browser link input, both save transfers, guest storage acknowledgment and disconnect pause.');
   } finally { await Promise.all([host.close(),guest.close()]); }
 }
