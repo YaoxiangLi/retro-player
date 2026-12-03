@@ -28,3 +28,15 @@ jobs:
         with:
           name: radio-displays
           path: ds-radio-*.ppm
+  gba-lab:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          npm install --prefix "$RUNNER_TEMP/qa" playwright@1.58.2
+          "$RUNNER_TEMP/qa/node_modules/.bin/playwright" install --with-deps chromium
+          mkdir "$RUNNER_TEMP/web"
+          ln -s "$PWD" "$RUNNER_TEMP/web/retro-player"
+          python3 -m http.server 8000 --directory "$RUNNER_TEMP/web" &
+          NODE_PATH="$RUNNER_TEMP/qa/node_modules" node tests/link/lab.cjs

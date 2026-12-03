@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>GBA link qualification</title>
+  <link rel="stylesheet" href="../../css/main.css">
+  <style>
+    label {display:block;margin:12px 0;}
+    #display {display:block;width:min(100%,720px);image-rendering:pixelated;margin:1rem auto;}
+    #invite {width:100%;}
+    #buttons {display:flex;gap:6px;flex-wrap:wrap;touch-action:none;}
+  </style>
+</head>
+<body><main>
+  <h1>GBA link qualification</h1>
+  <form id="setup">
+    <label>Same ROM on both devices <input id="rom" type="file" accept=".gba" required></label>
+    <label>Separate battery save <input id="save" type="file" accept=".sav,.srm" required></label>
+    <label id="consentRow" hidden><input id="consent" type="checkbox"> Share a temporary copy of my save with the host</label>
+    <button class="primary" id="join">Host link</button>
+  </form>
+  <input id="invite" readonly hidden aria-label="Private link invitation">
+  <p id="status" role="status"></p>
+  <div id="decision" hidden><button id="allow">Allow player</button> <button id="deny">Decline</button></div>
+  <canvas id="display" width="240" height="160" hidden></canvas>
+  <video id="viewer" playsinline autoplay controls hidden></video>
+  <div id="buttons" hidden></div>
+  <button id="checkpoint" hidden>Export both checkpoints</button>
+  <a id="download" class="button" hidden download="link-checkpoint.sav">Download my checkpoint</a>
+  <button id="close" hidden>Close link</button>
+  <script type="module" src="./lab.js"></script>
+</main></body>
+</html>
