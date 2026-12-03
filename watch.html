@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <title>Watch a friend · Retro Player</title>
+  <link rel="stylesheet" href="./css/main.css">
+  <style>
+    main { max-width: 56rem; padding: max(1rem,env(safe-area-inset-top)) max(1rem,env(safe-area-inset-right)) max(1rem,env(safe-area-inset-bottom)) max(1rem,env(safe-area-inset-left)); }
+    video { width: 100%; max-height: 80dvh; background: #101115; object-fit: contain; }
+    main > * { margin-bottom: 1rem; }
+    textarea { display: block; width: 100%; margin-bottom: 0.5rem; }
+  </style>
+</head>
+<body><main>
+  <h1>Watch a friend</h1>
+  <p id="status" role="status"></p>
+  <video id="game" autoplay muted playsinline controls hidden></video>
+  <button id="join" class="primary" hidden>Connect</button>
+  <div id="chatCodes" hidden>
+    <textarea id="requestCode" aria-label="Request code" readonly hidden></textarea>
+    <button id="copyRequest" hidden>Copy request code</button>
+    <form id="replyForm">
+      <textarea id="replyCode" aria-label="Host reply code" placeholder="Paste your friend’s reply code" required></textarea>
+      <button type="submit">Start watching</button>
+    </form>
+  </div>
+  <button id="sound" hidden>Enable sound</button>
+  <div id="conversation"></div>
+  <details id="viewerNetwork" class="panel connection-settings">
+    <summary>Connection settings</summary>
+    <p>If direct connections are blocked, enter your TURN relay before requesting to watch.</p>
+  </details>
+  <a id="leave" class="button" href="./">Back to library</a>
+</main><script type="module" src="./js/watch/viewer.js"></script></body></html>
