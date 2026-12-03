@@ -146,10 +146,12 @@ if (require.main === module) {
       await verifyTouch(await touchContext.newPage(),PNG,url);
       await touchContext.close();
       await require("./player-layout.cjs")(await browser.newPage(), url);
-      const host = await browser.newPage();
+      const [host,guest] = await Promise.all([browser.newPage(),browser.newPage()]);
+      const {routeSignaling,verifyWatch} = require('./watch.cjs');
+      const trace = await routeSignaling(host,guest);
       await verifyGame(host, PNG);
-      await require('./watch.cjs').verifyWatch(host, await browser.newPage());
-      await host.close();
+      await verifyWatch(host,guest,{trace});
+      await Promise.all([host.close(),guest.close()]);
       await require('./link/room.cjs').verifyRoom(browser, url);
       await verifySaves(await browser.newPage(), PNG, url);
     } finally { await browser.close(); }

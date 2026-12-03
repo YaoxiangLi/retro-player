@@ -1,6 +1,6 @@
 // Use two isolated pages. The caller leaves the host page running a GBA cartridge.
 // Local CI routes only signaling through an in-memory PeerServer; WebRTC media
-// and the emulator stay real. Set publicService for a live network smoke test.
+// and the emulator stay real. Omit routeSignaling for a live network smoke test.
 const assert = require('node:assert/strict');
 
 async function routeSignaling(...pages) {
@@ -30,8 +30,7 @@ async function routeSignaling(...pages) {
   return received;
 }
 
-async function verifyWatch(host, guest, {publicService = false} = {}) {
-  const trace = publicService ? [] : await routeSignaling(host,guest);
+async function verifyWatch(host, guest, {trace = []} = {}) {
   await host.locator('#playMenu').click();
   await host.locator('#watchHost').click();
   const invite = host.locator('.watch-url');
