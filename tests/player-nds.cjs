@@ -37,7 +37,8 @@ module.exports = async function verifyDS(page, PNG, url) {
   await page.locator('#romFiles').setInputFiles({
     name: 'Dual screen.nds', mimeType: 'application/octet-stream', buffer: cartridge()
   });
-  await page.locator('#games button.primary').click();
+  try { await page.locator('#games button.primary').click({timeout:12000}); }
+  catch (error) { throw Error('DS import failed: ' + await page.locator('#notice').textContent(), {cause:error}); }
   const canvas = page.frameLocator('#screen iframe').locator('canvas').first();
   await canvas.waitFor({timeout:120000});
   for (let attempt = 0; attempt < 60; attempt++) {

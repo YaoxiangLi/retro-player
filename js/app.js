@@ -132,7 +132,12 @@ async function ingest(files) {
   location.hash = 'library';
 }
 for (const button of document.querySelectorAll('.import')) button.onclick = () => $('romFiles').click();
-$('romFiles').onchange = event => { ingest([...event.target.files]).catch(report); event.target.value = ''; };
+$('romFiles').onchange = async event => {
+  const picker = event.currentTarget;
+  try { await ingest([...picker.files]); }
+  catch (error) { report(error); }
+  finally { picker.value = ''; }
+};
 document.ondragover = event => { if (event.dataTransfer.types.includes('Files')) { event.preventDefault(); document.body.classList.add('drag'); } };
 document.ondragleave = event => { if (!event.relatedTarget) document.body.classList.remove('drag'); };
 document.ondrop = event => { event.preventDefault(); document.body.classList.remove('drag'); if(event.dataTransfer.files.length) ingest([...event.dataTransfer.files]).catch(report); };

@@ -148,6 +148,7 @@ if (require.main === module) {
       await verifyGame(host, PNG);
       await require('./watch.cjs').verifyWatch(host, await browser.newPage());
       await host.close();
+      await require('./link/room.cjs').verifyRoom(browser, url);
       await verifySaves(await browser.newPage(), PNG, url);
     } finally { await browser.close(); }
     const fs = require('node:fs/promises');

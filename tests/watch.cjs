@@ -3,10 +3,18 @@
 // and the emulator stay real. Set publicService for a live network smoke test.
 const assert = require('node:assert/strict');
 
-async function verifyWatch(host, guest, {publicService = false} = {}) {
-  if (!publicService) {
-    const peers = new Map();
-    const route = async page => page.routeWebSocket('wss://0.peerjs.com/**', socket => {
+async function routeSignaling(...pages) {
+  const peers = new Map();
+  await Promise.all(pages.map(async page => {
+    // CI uses real peer connections on the same machine. Public STUN/TURN
+    // availability is covered by the separately run public-service smoke test.
+    await page.addInitScript(() => {
+      const NativePeer = window.RTCPeerConnection;
+      window.RTCPeerConnection = class extends NativePeer {
+        constructor(options) { super({...options,iceServers:[]}); }
+      };
+    });
+    await page.routeWebSocket('wss://0.peerjs.com/**', socket => {
       const id = new URL(socket.url()).searchParams.get('id');
       peers.set(id, socket);
       socket.onMessage(packet => {
@@ -16,15 +24,21 @@ async function verifyWatch(host, guest, {publicService = false} = {}) {
       socket.onClose(() => peers.delete(id));
       socket.send(JSON.stringify({type:'OPEN'}));
     });
-    await Promise.all([route(host),route(guest)]);
-  }
+  }));
+
+}
+
+async function verifyWatch(host, guest, {publicService = false} = {}) {
+  if (!publicService) await routeSignaling(host,guest);
   await host.locator('#playMenu').click();
   await host.locator('#watchHost').click();
   const invite = host.locator('.watch-url');
   await invite.waitFor({timeout:20000});
+  await guest.bringToFront();
   await guest.goto(await invite.inputValue());
   await guest.locator('#join').click();
-  await host.locator('.watch-allow').waitFor({timeout:30000});
+  try { await host.locator('.watch-allow').waitFor({timeout:30000}); }
+  catch (error) { throw Error(await guest.locator('#status').textContent(), {cause:error}); }
   assert.equal(await guest.locator('#game').isVisible(),false);
   await host.locator('.watch-allow').click();
   await guest.waitForFunction(() => document.querySelector('video').videoWidth > 0,null,{timeout:35000});
@@ -58,4 +72,4 @@ async function verifyWatch(host, guest, {publicService = false} = {}) {
   await host.locator('.watch-stop').click();
   console.log('Verified host approval, read-only game video, and non-silent viewer audio.');
 }
-module.exports = {verifyWatch};
+module.exports = {verifyWatch,routeSignaling};
