@@ -51,7 +51,11 @@ export async function openDsLink({createCore, options, rom, saves = [null,null]}
       const start = m._pilas_get_framebuffer_ptr(id);
       return m.HEAPU8.subarray(start,start+m._pilas_get_framebuffer_size(id));
     },
-    setKeys(i, mask) { const {module:m,id}=players[i]; m._pilas_set_key_mask(id,mask); },
+    setKeys(i, mask) {
+      if (!Number.isInteger(mask) || mask < 0 || mask > 4095) throw RangeError('Invalid DS key mask.');
+      const {module:m,id}=players[i];
+      m._pilas_set_key_mask(id, 0xfff ^ mask);
+    },
     touch(i, x, y, down) { const {module:m,id}=players[i]; m._pilas_set_touch(id,x,y,Number(down)); },
     checkpoint(i) {
       const {module:m,id} = players[i];

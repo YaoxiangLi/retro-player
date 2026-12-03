@@ -1,0 +1,25 @@
+name: Qualify DS local wireless
+on:
+  push:
+    branches: [ds-wireless-qualification]
+permissions:
+  contents: read
+jobs:
+  radio:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: blocksds/sdk
+          ref: v1.16.0
+          path: blocksds
+      - uses: actions/checkout@v4
+        with:
+          repository: josepilas/pilas-melonds
+          ref: 4aee467df214df7f2f346bcba2219dd7bfafc4b2
+          path: pilas
+      - name: Build public-domain local-wireless demo
+        run: docker run --rm -v "$PWD/blocksds:/work" skylyrac/blocksds:slim-v1.16.0 make -C /work/examples/dswifi/local_multiplayer
+      - run: node tests/link/nds.mjs pilas blocksds/examples/dswifi/local_multiplayer/dswifi_local_multiplayer.nds
