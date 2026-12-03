@@ -14,7 +14,7 @@ export async function openDsLink({createCore, options, rom, saves = [null,null]}
   };
   try {
     for (const save of saves) {
-      const module = await createCore(options);
+      const module = await createCore({...options});
       const id = module._pilas_create(48000);
       if (!id) throw Error('Could not create a DS console.');
       players.push({module,id});
