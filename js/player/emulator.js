@@ -64,6 +64,8 @@ export class EmulatorManager {
     clearTimeout(session.timeout);
     URL.revokeObjectURL(romURL);
     if (session.started) {
+      frame.style.visibility = 'hidden';
+      frame.inert = true;
       const lockName = 'retro-player:checkpoint:' + playerURL.pathname;
       this.closing = (async () => {
         // mGBA buffers cartridge writes for at least 16 emulated frames.
