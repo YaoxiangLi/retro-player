@@ -18,11 +18,15 @@ export async function importBIOS(file) {
     throw new Error(name + ' must be ' + sizes.map(size => size / KiB + ' KiB').join(' or ') + '.');
   }
   if (!sizes && file.size < 512) throw new Error('The disk image is too small.');
+  const bytes = await file.arrayBuffer();
   return transaction('bios', 'readwrite', (tx, finish) => {
-    tx.objectStore('bios').put(file, name);
+    tx.objectStore('bios').put(bytes, name);
     finish(name);
   });
 }
 export function listBIOS() { return read('bios', 'getAllKeys'); }
-export function getBIOS(name) { return read('bios', 'get', name); }
+export async function getBIOS(name) {
+  const stored = await read('bios', 'get', name);
+  return stored instanceof ArrayBuffer ? new Blob([stored]) : stored;
+}
 

@@ -18,21 +18,23 @@ export async function importROM(file) {
     filename: file.name, title: file.name.slice(0, -extension.length).trim() || file.name,
     size: file.size, lastPlayed: null, importedAt: Date.now(),
   };
-  const cartridge = new Blob([bytes], {type:'application/octet-stream'});
   return transaction(['games', 'roms'], 'readwrite', (tx, finish) => {
     const games = tx.objectStore('games');
     const request = games.get(game.id);
     request.onsuccess = () => {
       if (request.result) { finish(request.result); return; }
       games.add(game);
-      tx.objectStore('roms').add(cartridge, game.id);
+      tx.objectStore('roms').add(bytes, game.id);
       finish(game);
     };
   });
 }
 
 export function listGames() { return read('games', 'getAll'); }
-export function getROM(id) { return read('roms', 'get', id); }
+export async function getROM(id) {
+  const stored = await read('roms', 'get', id);
+  return stored instanceof ArrayBuffer ? new Blob([stored], {type:'application/octet-stream'}) : stored;
+}
 
 export function markPlayed(id) {
   return transaction('games', 'readwrite', tx => {

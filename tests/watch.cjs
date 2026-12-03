@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 
 async function routeSignaling(...pages) {
   const peers = new Map();
+  const received = [];
   await Promise.all(pages.map(async page => {
     // CI uses real peer connections on the same machine. Public STUN/TURN
     // availability is covered by the separately run public-service smoke test.
@@ -19,17 +20,18 @@ async function routeSignaling(...pages) {
       peers.set(id, socket);
       socket.onMessage(packet => {
         const {dst,type,payload} = JSON.parse(packet);
+        if (dst) received.push([type,peers.has(dst)]);
         if (dst) peers.get(dst)?.send(JSON.stringify({type,src:id,dst,payload}));
       });
       socket.onClose(() => peers.delete(id));
       socket.send(JSON.stringify({type:'OPEN'}));
     });
   }));
-
+  return received;
 }
 
 async function verifyWatch(host, guest, {publicService = false} = {}) {
-  if (!publicService) await routeSignaling(host,guest);
+  const trace = publicService ? [] : await routeSignaling(host,guest);
   await host.locator('#playMenu').click();
   await host.locator('#watchHost').click();
   const invite = host.locator('.watch-url');
@@ -38,7 +40,7 @@ async function verifyWatch(host, guest, {publicService = false} = {}) {
   await guest.goto(await invite.inputValue());
   await guest.locator('#join').click();
   try { await host.locator('.watch-allow').waitFor({timeout:30000}); }
-  catch (error) { throw Error(await guest.locator('#status').textContent(), {cause:error}); }
+  catch (error) { throw Error((await guest.locator('#status').textContent()) + ' Signaling: ' + JSON.stringify(trace), {cause:error}); }
   assert.equal(await guest.locator('#game').isVisible(),false);
   await host.locator('.watch-allow').click();
   await guest.waitForFunction(() => document.querySelector('video').videoWidth > 0,null,{timeout:35000});
