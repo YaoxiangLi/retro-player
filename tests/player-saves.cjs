@@ -109,6 +109,7 @@ async function verifySaves(page, PNG, url) {
   await page.locator('#stateLocation').selectOption('download');
   await page.getByRole('link', {name:'Game Library',exact:true}).click();
   await play.click();
+  await page.locator('#speed:enabled').waitFor();
   await color(2);
   const [snapshot] = await Promise.all([page.waitForEvent('download'), click('Save State')]);
   const stateBytes = await fs.readFile(await snapshot.path());
@@ -125,6 +126,7 @@ async function verifySaves(page, PNG, url) {
   await page.locator('#playMenu').click();
   await page.locator('#exit').click();
   await play.click();
+  await page.locator('#speed:enabled').waitFor();
   await color(2);
   console.log('Verified pause/resume, fullscreen, browser state restore, battery export/import, and reopen.');
 }

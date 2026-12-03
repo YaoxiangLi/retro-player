@@ -117,6 +117,7 @@ async function verifyGame(page, PNG) {
     await page.locator('#playMenu').click();
   await page.locator('#exit').click();
     await button.click();
+    await page.locator('#speed:enabled').waitFor();
     await waitForColor(0);
     assert.equal(await page.locator('#screen iframe').count(),1);
     assert.deepEqual(errors,[]);
@@ -144,6 +145,7 @@ if (require.main === module) {
       const touchContext = await browser.newContext(require('playwright').devices['Pixel 7']);
       await verifyTouch(await touchContext.newPage(),PNG,url);
       await touchContext.close();
+      await require("./player-layout.cjs")(await browser.newPage(), url);
       const host = await browser.newPage();
       await verifyGame(host, PNG);
       await require('./watch.cjs').verifyWatch(host, await browser.newPage());
