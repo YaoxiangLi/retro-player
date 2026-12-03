@@ -4894,7 +4894,7 @@ class EmulatorJS {
             "webm": "webm"
         }
         for (const format in screenRecordFormats) {
-            if (!MediaRecorder.isTypeSupported("video/" + format)) {
+            if (globalThis.MediaRecorder && !globalThis.MediaRecorder.isTypeSupported("video/" + format)) {
                 delete screenRecordFormats[format];
             }
         }

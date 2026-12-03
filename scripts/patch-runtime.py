@@ -61,6 +61,10 @@ for name in ["src/GameManager.js", "emulator.min.js"]:
     replace(data / name, 'savefile_directory = ', 'system_directory = /\\nsavefile_directory = ')
 
 
+# WebKit can provide WebGL and game audio while omitting MediaRecorder.
+replace(data / 'src/emulator.js', '!MediaRecorder.isTypeSupported("video/" + format)', 'globalThis.MediaRecorder && !globalThis.MediaRecorder.isTypeSupported("video/" + format)')
+replace(data / 'emulator.min.js', 'MediaRecorder.isTypeSupported("video/"+t)||delete b[t]', '(!globalThis.MediaRecorder||globalThis.MediaRecorder.isTypeSupported("video/"+t))||delete b[t]')
+
 # Browser slot indices may be sparse after a controller disconnects.
 for name, event in [("src/emulator.js", "e"), ("emulator.min.js", "t")]:
     path = data / name

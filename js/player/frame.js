@@ -26,6 +26,7 @@ window.startRetroPlayer = async ({ id, core, romURL, settings }, onStart, onErro
     EJS_threads: false,
     EJS_Buttons: {
       exitEmulation: false,
+      ...(!window.MediaRecorder ? {screenRecord:false} : {}),
       pause: { callback: () => onPlayback('paused') },
       play: { callback: () => onPlayback('running') }
     },
