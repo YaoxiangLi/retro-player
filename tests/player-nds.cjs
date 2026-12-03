@@ -55,3 +55,4 @@ module.exports = async function verifyDS(page, PNG, url) {
   }
   throw Error('Nintendo DS cartridge did not render its red backdrop');
 };
+module.exports.cartridge = cartridge;

@@ -195,6 +195,25 @@ async function verifyTouch(page, PNG, url) {
   const canvas = frame.locator('canvas').first();
   await canvas.waitFor();
   const key = frame.getByText('A',{exact:true}).filter({visible:true}).first();
+  // Wait for startup layout and touch controls to settle before sampling coordinates.
+  await page.locator('#speed:enabled').waitFor();
+  // A visible canvas precedes cartridge execution. Wait for its red boot frame.
+  function hasCartridgeColor(image, channel) {
+    // Portrait mode reserves the lower part of the canvas for controls.
+    let count = 0;
+    for (let p = 0; p < image.data.length; p += 16) {
+      if (image.data[p + channel] > 180 && image.data[p + 2 - channel] < 70) count++;
+    }
+    return count > image.width * image.height / 40;
+  }
+  let booted = false;
+  for (let attempt = 0; attempt < 60; attempt++) {
+    const frame = PNG.sync.read(await canvas.screenshot());
+    if (hasCartridgeColor(frame, 0)) { booted = true; break; }
+    await page.waitForTimeout(100);
+  }
+  assert.ok(booted, 'Touch cartridge started');
+  await key.tap({trial:true});
   const bounds = await key.boundingBox();
   assert.ok(bounds, 'Native GBA touch overlay');
   const session = await page.context().newCDPSession(page);
@@ -204,7 +223,6 @@ async function verifyTouch(page, PNG, url) {
   await page.waitForTimeout(300);
   await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   const image = PNG.sync.read(await canvas.screenshot());
-  const offset = 4*(Math.floor(image.height/2)*image.width+Math.floor(image.width/2));
-  assert.ok(image.data[offset+2]>180 && image.data[offset]<70, 'Native touch A changed SRAM');
+  assert.ok(hasCartridgeColor(image, 2), 'Native touch A changed SRAM');
 }
 module.exports.verifyTouch = verifyTouch;

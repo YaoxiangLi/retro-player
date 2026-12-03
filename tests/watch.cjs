@@ -18,10 +18,8 @@ async function verifyWatch(host, guest, {publicService = false} = {}) {
     });
     await Promise.all([route(host),route(guest)]);
   }
-  await host.evaluate(async () => {
-    const {openWatchHost} = await import('./js/watch/host.js');
-    window.stopTestShare = openWatchHost(document.querySelector('#screen iframe'));
-  });
+  await host.locator('#playMenu').click();
+  await host.locator('#watchHost').click();
   const invite = host.locator('.watch-url');
   await invite.waitFor({timeout:20000});
   await guest.goto(await invite.inputValue());
@@ -55,7 +53,9 @@ async function verifyWatch(host, guest, {publicService = false} = {}) {
     return {red,sound};
   });
   assert.deepEqual(output,{red:true,sound:true});
-  await host.evaluate(() => window.stopTestShare());
+  await host.locator('#playMenu').click();
+  await host.locator('#watchHost').click();
+  await host.locator('.watch-stop').click();
   console.log('Verified host approval, read-only game video, and non-silent viewer audio.');
 }
 module.exports = {verifyWatch};

@@ -56,4 +56,4 @@ jobs:
           mkdir "$RUNNER_TEMP/web"
           ln -s "$PWD" "$RUNNER_TEMP/web/retro-player"
           python3 -m http.server 8000 --directory "$RUNNER_TEMP/web" &
-          NODE_PATH="$RUNNER_TEMP/qa/node_modules" node tests/platforms.cjs ${{ matrix.engine }}
+          TEST_SERVER_PID=$! NODE_PATH="$RUNNER_TEMP/qa/node_modules" xvfb-run -a node tests/platforms.cjs ${{ matrix.engine }}
