@@ -1,0 +1,121 @@
+html, body, #game {
+  width:100%;
+  height:100%;
+  margin:0;
+  background:#101013;
+  overflow:hidden;
+}
+html[data-pixelated] canvas { image-rendering:pixelated!important; }
+html:not([data-pixelated]) canvas { image-rendering:auto!important; }
+#game .ejs_virtualGamepad_parent { display:none!important; }
+#game .touch-controls { display:none; }
+#game.touch-active {
+  --rail:clamp(82px,22vw,150px);
+  --deck:calc(2 * var(--key) + 76px + env(safe-area-inset-bottom));
+  --key:clamp(30px,10vw,48px);
+}
+#game.touch-active .ejs_canvas_parent {
+  position:absolute;
+  inset:0 0 var(--deck);
+  width:auto;
+  height:auto;
+}
+#game.touch-active .touch-controls {
+  position:absolute;
+  inset:auto 0 0;
+  height:var(--deck);
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  grid-template-rows:1fr auto;
+  grid-template-areas:"left right" "system system";
+  gap:4px;
+  align-items:center;
+  padding:6px 8px max(6px,env(safe-area-inset-bottom));
+  z-index:2;
+  touch-action:none;
+}
+.touch-left,.touch-right {
+  display:flex;
+  align-items:center;
+  flex-direction:column;
+  gap:4px;
+}
+.touch-left { grid-area:left; }
+.touch-right { grid-area:right; }
+.touch-system { grid-area:system; display:flex; gap:8px; justify-content:center; }
+.touch-directions,.touch-face {
+  display:grid;
+  grid-template-columns:repeat(3,var(--key));
+  grid-template-rows:repeat(2,var(--key));
+  gap:2px;
+}
+.touch-controls button {
+  padding:0;
+  min-height:0;
+  color:#f2f0f6;
+  background:#302b3b;
+  border:1px solid #625972;
+  border-radius:9px;
+  font-size:15px;
+  font-weight:700;
+  touch-action:none;
+}
+.touch-controls button.held { background:#c0acf5; color:#21192d; }
+.touch-left > button,.touch-right > button { order:-1; width:var(--key); height:28px; }
+.touch-system button { padding:4px 8px; }
+.touch-directions [data-input="4"],.touch-face [data-input="9"] { grid-column:2; grid-row:1; }
+.touch-directions [data-input="6"],.touch-face [data-input="0"] { grid-column:1; grid-row:2; }
+.touch-directions [data-input="5"],.touch-face [data-input="1"] { grid-column:2; grid-row:2; }
+.touch-directions [data-input="7"],.touch-face [data-input="8"] { grid-column:3; grid-row:2; }
+
+#game.touch-active.touch-landscape {
+  --rail:clamp(92px,17vw,172px);
+  --left-rail:calc(var(--rail) + env(safe-area-inset-left));
+  --right-rail:calc(var(--rail) + env(safe-area-inset-right));
+  --key:clamp(23px,calc((var(--rail) - 14px) / 3),46px);
+}
+#game.touch-active.touch-landscape .ejs_canvas_parent { inset:0 var(--right-rail) 0 var(--left-rail); }
+#game.touch-active.touch-landscape .touch-controls { inset:0; display:block; height:auto; padding:0; pointer-events:none; }
+.touch-landscape .touch-left,.touch-landscape .touch-right {
+  position:absolute;
+  width:var(--rail);
+  top:0;
+  bottom:42px;
+  justify-content:center;
+  pointer-events:auto;
+  touch-action:none;
+}
+.touch-landscape .touch-left { left:env(safe-area-inset-left); }
+.touch-landscape .touch-right { right:env(safe-area-inset-right); }
+.touch-landscape .touch-system { display:contents; }
+.touch-landscape .touch-system button {
+  position:absolute;
+  bottom:8px;
+  pointer-events:auto;
+}
+.touch-landscape .touch-system [data-input="2"] { left:calc(8px + env(safe-area-inset-left)); }
+.touch-landscape .touch-system [data-input="3"] { right:calc(8px + env(safe-area-inset-right)); }
+
+.fullscreen-speed { display:none; position:absolute; z-index:5; top:max(10px,env(safe-area-inset-top)); left:max(10px,env(safe-area-inset-left)); min-width:44px; min-height:44px; color:white; background:#26252d; border:1px solid #6a6376; border-radius:8px; font:600 16px system-ui; }
+.fullscreen-speed[aria-pressed=true] { background:#c0acf5; color:#21192d; }
+:fullscreen > .fullscreen-speed { display:block; }
+:-webkit-full-screen > .fullscreen-speed { display:block; }
+
+/* Fill the area a 3:2 GBA frame leaves beside it, while preserving minimum controls on narrow screens. */
+#game[data-system="gba"] { container-type:size; }
+#game[data-system="gba"].touch-active.touch-landscape {
+  --rail:max(clamp(102px,13cqw,150px),calc((100cqw - 150cqh - env(safe-area-inset-left) - env(safe-area-inset-right)) / 2));
+  --key:clamp(27px,min(calc((var(--rail) - 14px) / 3),calc((100cqh - 92px) / 2)),62px);
+}
+#game[data-system="gba"].touch-landscape .touch-face {
+  grid-template-columns:repeat(2,var(--key));
+}
+#game[data-system="gba"].touch-landscape .touch-face [data-input="8"] { grid-column:2; grid-row:1; }
+#game[data-system="gba"].touch-landscape .touch-system [data-input="2"] {
+  left:calc(env(safe-area-inset-left) + var(--rail) / 2);
+  transform:translateX(-50%);
+}
+#game[data-system="gba"].touch-landscape .touch-system [data-input="3"] {
+  right:calc(env(safe-area-inset-right) + var(--rail) / 2);
+  transform:translateX(50%);
+}

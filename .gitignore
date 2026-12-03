@@ -1,0 +1,9 @@
+# Local game and firmware files
+*.[gG][bB][aA]
+*.[nN][dD][sS]
+*.[sS][aA][vV]
+*.[sS][rR][mM]
+bios7.bin
+bios9.bin
+firmware.bin
+dsi_*.bin
