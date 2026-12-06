@@ -1,3 +1,4 @@
+import {mountGuestRecovery} from "./ui/guest-recovery.js";
 import {addDsDisplaySettings} from './ui/ds-display-settings.js';
 import {mountNetworkSettings} from './watch/network.js';
 import {openWatchHost} from './watch/host.js';
@@ -12,6 +13,7 @@ import {pendingCheckpoint, tradeProgress, recoverOriginal, digest} from './stora
 import {playerReady} from './offline.js';
 
 await playerReady;
+mountGuestRecovery();
 const $ = id => document.getElementById(id);
 const node = (tag, text, className) => {
   const element = document.createElement(tag);
@@ -111,23 +113,7 @@ async function play(game) {
     ]);
     if (ticket !== version) return;
     if (!blob) throw Error('This cartridge is missing. Import the ROM again.');
-    const system = byId(game.system);
-    activeSpeedKey = settings.speedKey;
-    dsDisplay = settings.ndsDisplay;
-    $('speed').title = activeSpeedKey ? 'Fast-forward (' + speedKeys[activeSpeedKey] + ')' : 'Fast-forward';
-    sizePlayer($('screen'),system,settings.scale);
-    if (tradeSave && await digest(await blob.arrayBuffer()) !== game.id.slice(4)) throw Error('The stored ROM does not match this checkpoint. Reimport the matching cartridge.');
-    if (ticket !== version) return;
-    await emulator.launch(game, blob, system, settings, tradeSave);
-    if (ticket !== version) return;
-    if (tradeSave) {
-      history.replaceState(null, '', location.pathname + location.hash);
-    }
-    $('speed').disabled = false;
-    $('dsScreens').hidden = system.id !== 'nds';
-    $('watchHost').hidden = !window.RTCPeerConnection;
-    $('tradeGame').hidden = system.id !== 'gba';
-    markPlayed(game.id).then(refresh).catch(report);
+    await launchSolo(game,blob,settings,tradeSave,ticket);
   } catch (error) {
     if (ticket === version) {
       $('state').textContent = error.message;
@@ -142,6 +128,25 @@ async function play(game) {
       }
     }
   }
+}
+async function launchSolo(game,blob,settings,tradeSave,ticket) {
+  const system = byId(game.system);
+  activeSpeedKey = settings.speedKey;
+  dsDisplay = settings.ndsDisplay;
+  $('speed').title = activeSpeedKey ? 'Fast-forward (' + speedKeys[activeSpeedKey] + ')' : 'Fast-forward';
+  sizePlayer($('screen'),system,settings.scale);
+  if (tradeSave && await digest(await blob.arrayBuffer()) !== game.id.slice(4)) throw Error('The stored ROM does not match this checkpoint. Reimport the matching cartridge.');
+  if (ticket !== version) return;
+  await emulator.launch(game, blob, system, settings, tradeSave);
+  if (ticket !== version) return;
+  if (tradeSave) {
+    history.replaceState(null, '', location.pathname + location.hash);
+  }
+  $('speed').disabled = false;
+  $('dsScreens').hidden = system.id !== 'nds';
+  $('watchHost').hidden = !window.RTCPeerConnection;
+  $('tradeGame').hidden = system.id !== 'gba';
+  markPlayed(game.id).then(refresh).catch(report);
 }
 function renderCards(container, items) {
   container.replaceChildren();
@@ -408,6 +413,13 @@ async function startTrade(game, token) {
         else { stop(); location.hash='library'; }
       }
       if (message) notify(message);
+    }, async (blob,checkpoint)=>{
+      const settings=await getSettings();
+      if (ticket!==version || activeTrade!==session) throw Error('Trade closed before restore.');
+      $('emulator').classList.remove('linked');
+      $('exit').hidden=false;
+      await launchSolo(game,blob,settings,checkpoint,ticket);
+      if (ticket!==version || !emulator.session?.started) throw Error('Solo restore was interrupted.');
     });
   } catch (error) {
     if (ticket === version) { play(game); report(error); }

@@ -14,6 +14,25 @@ async function verifyTrade(browser, url, ending='guest') {
   try {
     const trace = await routeSignaling(host,guest);
     const errors=[];
+    if (ending.startsWith('input-')) {
+      await host.addInitScript(()=>{
+        window.inputTrace=[];
+        const Native=window.RTCPeerConnection;
+        window.RTCPeerConnection=class extends Native {
+          constructor(...args) {
+            super(...args);
+            this.addEventListener('datachannel',({channel})=>{
+              channel.addEventListener('message',({data})=>{
+                if (typeof data==='string') {
+                  const packet=JSON.parse(data);
+                  if (packet.type==='keys' || packet.type==='finish') window.inputTrace.push(packet);
+                }
+              });
+            });
+          }
+        };
+      });
+    }
     for (const page of [host,guest]) {
       page.on('pageerror',error=>{
         if (error.message !== 'Wake Lock permission request denied') errors.push(error.message);
@@ -122,6 +141,47 @@ async function verifyTrade(browser, url, ending='guest') {
     await host.locator('#linkPause').filter({hasText:'Resume'}).waitFor();
     await host.locator('#linkPause').click();
     await guest.locator('#linkPause').filter({hasText:'Pause'}).waitFor();
+    if (ending.startsWith('input-')) {
+      await guest.bringToFront();
+      await guest.locator('#linkStatus').click();
+      await guest.keyboard.down('ArrowRight');
+      await host.waitForFunction(()=>window.inputTrace.at(-1)?.mask===16);
+      if (ending==='input-disconnect') {
+        await guest.close();
+        await host.locator('#tradePanel').waitFor({state:'hidden'});
+        return;
+      }
+      if (ending==='input-leave') {
+        await guest.locator('#linkLeave').click();
+        await host.waitForFunction(()=>window.inputTrace.at(-1)?.type==='finish');
+        assert.equal(await host.evaluate(()=>window.inputTrace.at(-2).mask),0);
+      } else {
+        await guest.evaluate(mode=>{
+          const original=window.requestAnimationFrame;
+          const waiting=[];
+          window.requestAnimationFrame=fn=>waiting.push(fn);
+          if (mode==='input-blur') window.dispatchEvent(new Event('blur'));
+          else {
+            Object.defineProperty(document,'hidden',{configurable:true,value:true});
+            document.dispatchEvent(new Event('visibilitychange'));
+            window.dispatchEvent(new Event('blur'));
+          }
+          window.allowFrames=()=>{window.requestAnimationFrame=original;waiting.forEach(fn=>original.call(window,fn));};
+        },ending);
+        await host.waitForFunction(()=>window.inputTrace.at(-1)?.mask===0);
+        await guest.evaluate(()=>{
+          window.allowFrames();
+          delete document.hidden;
+          document.dispatchEvent(new Event('visibilitychange'));
+          window.dispatchEvent(new Event('focus'));
+          document.body.dispatchEvent(new KeyboardEvent('keydown',{code:'ArrowRight',repeat:true,bubbles:true}));
+        });
+        await guest.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+        await guest.keyboard.up('ArrowRight');
+        assert.equal(await host.evaluate(()=>window.inputTrace.at(-1).mask),0);
+      }
+      return;
+    }
     if (ending==='host-crash' || ending==='guest-crash') {
       const hostLost=ending==='host-crash';
       await (hostLost?host:guest).close();
@@ -134,6 +194,26 @@ async function verifyTrade(browser, url, ending='guest') {
         return [(await read('settings','get','trade-imported:'+id))?.bytes[1],manager.getSaveFile(false)?.[1],manager.getSaveFile()?.[1]];
       },hostLost?guestGame:hostGame);
       assert.deepEqual(restored,Array(3).fill(hostLost?0x42:0x73));
+      if (!hostLost) {
+        await host.reload();
+        const copies=await host.evaluate(async()=>(await import('./js/storage/guest-copies.js')).listGuestCopies());
+        assert.ok(copies.some(copy=>copy.key[1]===hostGame && copy.key[3]==='checkpoint'));
+      }
+      return;
+    }
+    if (ending==='guest-restore-failure') {
+      await guest.context().addInitScript(()=>{
+        const put=IDBObjectStore.prototype.put;
+        IDBObjectStore.prototype.put=function(record,key){
+          if (String(key).startsWith('trade-imported:')) throw new DOMException('Device full','QuotaExceededError');
+          return put.apply(this,arguments);
+        };
+      });
+      await guest.locator('#linkLeave').click();
+      await host.locator('#tradePanel').waitFor({state:'hidden'});
+      await guest.locator('#tradeRecovery').waitFor();
+      const copies=await host.evaluate(async()=>(await import('./js/storage/guest-copies.js')).listGuestCopies());
+      assert.ok(copies.some(copy=>copy.key[1]===hostGame && copy.key[3]==='final'));
       return;
     }
     if (ending==='write-failure') {
@@ -158,6 +238,15 @@ async function verifyTrade(browser, url, ending='guest') {
         const {tradeProgress,readGbaSave} = await import('./js/storage/trade-saves.js');
         return !(await tradeProgress(id)) && (await readGbaSave(id))?.[1] === other;
       },{id,other}));
+    }
+    assert.deepEqual(await host.evaluate(async()=>(await import('./js/storage/guest-copies.js')).listGuestCopies()),[]);
+    for (const [page,id,first] of [[host,hostGame,0x42],[guest,guestGame,0x73]]) {
+      const before=await page.evaluate(async id=>{
+        const {read}=await import('./js/storage/database.js');
+        const receipt=await read('settings','get','trade-imported:'+id);
+        return (await read('settings','get','trade-original:'+id+':'+receipt.sessionId)).bytes[0];
+      },id);
+      assert.equal(before,first);
     }
     assert.deepEqual(errors,[]);
   } finally { await Promise.all([host.close(),guest.close()]); }

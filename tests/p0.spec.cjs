@@ -11,7 +11,7 @@ const ds = require('./player-nds.cjs');
 const url='http://127.0.0.1:18498/';
 process.env.TEST_URL=url;
 
-for (const ending of ['host','guest','both','duplicate','host-crash','guest-crash','write-failure','guest-decline','consent-timeout','host-decline','guest-cancel','host-cancel']) {
+for (const ending of ['guest-restore-failure','input-blur','input-hidden','input-leave','input-disconnect','host','guest','both','duplicate','host-crash','guest-crash','write-failure','guest-decline','consent-timeout','host-decline','guest-cancel','host-cancel']) {
   test('trade '+ending,async({browser})=>verifyTrade(browser,url,ending));
 }
 for (const scenario of ['refresh-replay','wrong-rom','quota','corrupt','rollback','legacy']) {
@@ -75,4 +75,66 @@ test('second tab cannot overwrite an active GBA game',async({page,context})=>{
   await other.goto(url+'#library');
   await other.locator('#games .primary').click();
   await other.locator('#speed:enabled').waitFor();
+});
+
+test('host recovery export and guest restore preserve both solo saves',async({browser})=>{
+  const host=await browser.newPage(),guest=await browser.newPage();
+  try {
+    const file={name:'Trade.gba',mimeType:'application/octet-stream',buffer:require('./link/cartridge.cjs')()};
+    for (const page of [host,guest]) {
+      await page.goto(url);
+      await page.locator('#romFiles').setInputFiles(file);
+      await page.locator('#games .primary').waitFor();
+    }
+    const id=await host.evaluate(async()=>{
+      const {checkpointRecord}=await import('./js/storage/trade-saves.js');
+      const {listGames}=await import('./js/data.js');
+      const {storeLinkSave}=await import('./js/storage/guest-copies.js');
+      const [game]=await listGames();
+      const bytes=new Uint8Array(32768);
+      bytes[0]=0x73;
+      const record=await checkpointRecord(game.id,bytes,{player:'guest',sessionId:'test-session',kind:'checkpoint'});
+      await storeLinkSave([record.sessionId,game.id,'guest',record.kind],record);
+      return game.id;
+    });
+    await host.reload();
+    await host.goto(url+'#settings');
+    await host.locator('#guestRecovery summary').click();
+    const download=()=>Promise.all([host.waitForEvent('download'),host.getByRole('button',{name:'Export',exact:true}).click()]).then(async([d])=>require('node:fs/promises').readFile(await d.path()));
+    const exported=await download();
+    expect(await download()).toEqual(exported);
+    const original=JSON.parse(exported);
+    const invalid=await guest.evaluate(async({original,id})=>{
+      const {importGuestCopy}=await import('./js/storage/guest-copies.js');
+      const {getROM}=await import('./js/data.js');
+      const {tradeProgress}=await import('./js/storage/trade-saves.js');
+      const rom=await getROM(id);
+      const failures=[];
+      for(const patch of [{romHash:'0'.repeat(64)},{checksum:'0'.repeat(64)}]){
+        try {await importGuestCopy(new Blob([JSON.stringify({...original,...patch})]),rom);}
+        catch(error){failures.push(error.message);}
+      }
+      return [failures.length,Boolean(await tradeProgress(id))];
+    },{original,id});
+    expect(invalid).toEqual([2,false]);
+    await guest.goto(url+'#settings');
+    await guest.locator('#guestRecovery summary').click();
+    await expect(guest.locator('#guestRecoveryGame')).toHaveValue(id);
+    guest.once('dialog',dialog=>dialog.accept());
+    await guest.locator('#guestRecoveryFile').setInputFiles({name:'test.retrotrade',mimeType:'application/json',buffer:exported});
+    await expect(guest.locator('#guestRecoveryStatus')).toContainText('Ready to restore');
+    await guest.goto(url+'#library');
+    await guest.locator('#games .primary').click();
+    await guest.locator('#speed:enabled').waitFor();
+    expect(await guest.evaluate(()=>document.querySelector('#screen iframe').contentWindow.EJS_emulator.gameManager.getSaveFile(false)[0])).toBe(0x73);
+    const remaining=await host.evaluate(async(id)=>{
+      const s=await import('./js/storage/guest-copies.js');
+      const [copy]=await s.listGuestCopies();
+      await s.deleteGuestCopy(copy);
+      await s.deleteGuestCopy(copy);
+      const {tradeProgress}=await import('./js/storage/trade-saves.js');
+      return [(await s.listGuestCopies()).length,Boolean(await tradeProgress(id))];
+    },id);
+    expect(remaining).toEqual([0,false]);
+  } finally {await Promise.all([host.close(),guest.close()]);}
 });

@@ -120,6 +120,13 @@
           <button id="biosPick">Import firmware</button>
           <p id="biosStatus"></p>
         </div>
+        <details id="guestRecovery" class="panel">
+          <summary>Guest trade recovery</summary>
+          <div id="guestCopies"></div>
+          <label>Restore for <select id="guestRecoveryGame"></select></label>
+          <label>Choose a friend's recovery file <input type="file" id="guestRecoveryFile" accept=".retrotrade"></label>
+          <p id="guestRecoveryStatus" role="status"></p>
+        </details>
         <details id="networkSettings" class="panel connection-settings">
           <summary>Connection settings</summary>
           <p>Leave blank to use the public service. Enter an alternate server or TURN relay if your network blocks a connection.</p>
