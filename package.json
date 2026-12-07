@@ -2,7 +2,7 @@
   "name": "retro-player",
   "private": true,
   "scripts": {
-    "test": "node tests/dom.cjs && node tests/link/gba.mjs && playwright test --config tests/playwright.config.cjs",
+    "test": "node tests/dom.cjs && node tests/link/gba.mjs && node tests/trade-input.mjs && node tests/guest-file.mjs && playwright test --config tests/playwright.config.cjs",
     "test:core": "node tests/link/gba.mjs"
   },
   "devDependencies": {

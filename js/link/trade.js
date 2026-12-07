@@ -1,15 +1,18 @@
+import {t} from '../ui/language.js';
 import {createRoomInvitation, decodeRoomInvitation, formatRoomInvitation} from '../watch/room-invite.js';
 import {openGbaLink} from './gba.mjs';
+import {guestInput,remoteInput,bindInterruptions} from './guest-input.mjs';
+import {cleanGuestCopies} from '../storage/guest-copies.js';
 import {connectRoom,storeLinkSave} from './room.mjs';
 import {getROM} from '../rom/rom-manager.js';
 import {readGbaSave,validGbaSave,storeTradeProgress,pendingCheckpoint,preserveOriginal,checkpointRecord,digest} from '../storage/trade-saves.js';
 
 const $ = id => document.getElementById(id);
-export function openTrade(game, token, pauseSolo, resume) {
+export function openTrade(game, token, pauseSolo, resume, restoreGuest) {
   const hosting = !token;
   const events = new AbortController();
   const options = {signal:events.signal};
-  const status = text => { $('linkStatus').textContent = text; };
+  const status = text => { $('linkStatus').textContent = t(text); };
   let meta, decision, paused=false;
   function ask(message) {
     status(message);
@@ -38,31 +41,35 @@ export function openTrade(game, token, pauseSolo, resume) {
   const buttons = ['A','B','Select','Start','Right','Left','Up','Down','R','L'];
   const keyboard = ['KeyZ','KeyX','Backspace','Enter','ArrowRight','ArrowLeft','ArrowUp','ArrowDown','KeyS','KeyA'];
   const gamepad = [0,1,8,9,15,14,12,13,5,4];
-  let party, emulator, context, keyboardMask = 0, touchMask = 0, remoteMask = 0;
-  let sentMask = 0, clock = 0, running = false, queues;
+  let party, emulator, context, keyboardMask = 0, touchMask = 0;
+  const remote = remoteInput();
+  let clock = 0, running = false, queues;
   let guestStream;
   function setBit(mask, index, pressed) {
     return pressed ? mask | (1 << index) : mask & ~(1 << index);
   }
+  const input = guestInput(mask=>party?.setKeys(mask));
+  function interrupt() {
+    keyboardMask = touchMask = 0;
+    input.interrupt();
+  }
   function handleKey(event) {
     const index = keyboard.indexOf(event.code);
-    if (!running || index === -1 || event.target.closest('input,textarea') ||
+    if (!running || paused || finishing || input.suspended || event.repeat || index === -1 || event.target.closest('input,textarea') ||
         (event.code === 'Enter' && event.target.closest('button'))) return;
     event.preventDefault();
     keyboardMask = setBit(keyboardMask,index,event.type === 'keydown');
   }
   window.addEventListener('keydown',handleKey,options);
   window.addEventListener('keyup',handleKey,options);
-  window.addEventListener('blur',()=>{keyboardMask = touchMask = 0;},options);
-  document.addEventListener('visibilitychange',()=>{
-    if (document.hidden) keyboardMask = touchMask = 0;
-  },options);
+  bindInterruptions(window,document,interrupt,()=>{ if (!paused && !finishing) input.resume(); },options);
   for (const [index,label] of buttons.entries()) {
     const button = document.createElement('button');
-    button.textContent = ({Left:'←',Right:'→',Up:'↑',Down:'↓'})[label] || label;
-    button.setAttribute('aria-label',label);
+    button.textContent = ({Left:'←',Right:'→',Up:'↑',Down:'↓'})[label] || t(label);
+    button.setAttribute('aria-label',t(label));
     button.style.setProperty('--control',label.toLowerCase());
     button.onpointerdown = event => {
+      if (input.suspended || paused || finishing) return;
       button.setPointerCapture(event.pointerId);
       touchMask = setBit(touchMask,index,true);
     };
@@ -111,24 +118,25 @@ export function openTrade(game, token, pauseSolo, resume) {
     try { pad = Array.from(navigator.getGamepads?.() || []).find(Boolean); } catch {}
     $('linkButtons').hidden = Boolean(pad);
     const padMask = gamepad.reduce((mask,index,i)=>setBit(mask,i,pad?.buttons[index]?.pressed),0);
-    const mask = keyboardMask | touchMask | padMask;
+    const mask = input.suspended ? 0 : keyboardMask | touchMask | input.pad(padMask);
     if (hosting && now >= clock) {
       clock = Math.max(clock + 1000/59.73,now-50);
       emulator.setKeys(0,mask);
-      emulator.setKeys(1,remoteMask);
+      emulator.setKeys(1,remote.current(now));
       emulator.step();
       drawScreens();
       audio(0);
       audio(1);
-    } else if (!hosting && mask !== sentMask) {
-      party.setKeys(mask);
-      sentMask = mask;
+    } else if (!hosting) {
+      input.sample(mask,now);
     }
     requestAnimationFrame(tick);
   }
   function dispose() {
     if (disposed) return;
     disposed = true;
+    interrupt();
+    remote.receive(0,performance.now());
     running = false;
     decision?.(false);
     events.abort();
@@ -158,6 +166,7 @@ export function openTrade(game, token, pauseSolo, resume) {
       if (force || !same(last[0],pair[0])) await storeTradeProgress(game.id,pair[0],{...meta,kind});
       if (force || !same(last[1],pair[1])) {
         const guestCopy = await checkpointRecord(game.id,pair[1],{...meta,kind,player:'guest'});
+        guestCopy.title=game.title;
         await storeLinkSave([meta.sessionId,game.id,'guest',kind],guestCopy);
         await party.sendSave(pair[1],kind);
       }
@@ -169,6 +178,7 @@ export function openTrade(game, token, pauseSolo, resume) {
     if (disposed || finishing) return;
     if (!running && !emulator) { leave(); return; }
     finishing = true;
+    interrupt();
     $('linkLeave').disabled = true;
     try {
       if (!hosting) {
@@ -180,6 +190,11 @@ export function openTrade(game, token, pauseSolo, resume) {
       clearInterval(interval);
       await persist(true);
       await party.finish();
+      try { await cleanGuestCopies(meta.sessionId,game.id); }
+      catch (error) {
+        leave('Trade complete. Guest recovery cleanup failed: '+error.message+'. Review Guest trade recovery in Settings.');
+        return;
+      }
       leave();
     } catch (error) {
       if (disposed) return;
@@ -193,14 +208,14 @@ export function openTrade(game, token, pauseSolo, resume) {
   $('linkShare').onclick = async () => {
     const url = $('linkURL').value;
     try {
-      if (navigator.share) await navigator.share({title:'Trade with me',url});
+      if (navigator.share) await navigator.share({title:t('Trade with me'),url});
       else { await navigator.clipboard.writeText(url); status('Invitation copied. Waiting for your friend.'); }
     } catch (error) {
       if (error.name !== 'AbortError') { $('linkURL').select(); status('Copy this invitation for your friend.'); }
     }
   };
   async function start() {
-    if (!hosting && !await ask('Join '+game.title+' in GBA link mode? Your device will read your battery save and share a temporary copy, inputs and game state with the host. After trading, your device restores your own progress.')) {
+    if (!hosting && !await ask(t('Join {game} in GBA link mode? Your device will read your battery save and share a temporary copy, inputs and game state with the host. The host keeps a recovery copy in their browser (IndexedDB) and can export it for you. Copies are cleared after your game verifies restoration. Interrupted copies stay until explicitly deleted.',{game:game.title}))) {
       leave('Trade declined.');
       return;
     }
@@ -234,11 +249,26 @@ export function openTrade(game, token, pauseSolo, resume) {
           $('linkInvite').hidden = false;
         }
       },
-      approve(code) { return ask('Player '+code+' agreed to share their save. The full ROM hash matches '+game.title+'. Start two-player GBA link mode?'); },
+      approve(code) { return ask(t('Player {code} agreed to share their save. The full ROM hash matches {game}. Start two-player GBA link mode?',{code,game:game.title})); },
+      async confirmRestore(finalDigest) {
+        finishing=true;
+        $('linkLeave').disabled=true;
+        for (const id of ['tradeStage','linkButtons','linkPause']) $(id).hidden=true;
+        status('Restoring your solo game. Tap Start if prompted.');
+        interrupt();
+        running=false;
+        const checkpoint=await pendingCheckpoint(game.id);
+        if (disposed || checkpoint?.sessionId!==meta.sessionId || checkpoint.kind!=='final' || checkpoint.player!=='guest' || checkpoint.checksum!==finalDigest)
+          throw Error('Final save unavailable. Recovery copies retained.');
+        saving=restoreGuest(blob,checkpoint);
+        try { await saving; } finally { saving=null; }
+      },
       onPaused(value) {
         paused=value;
-        keyboardMask=touchMask=remoteMask=sentMask=0;
-        $('linkPause').textContent=paused?'Resume':'Pause';
+        interrupt();
+        remote.receive(0,performance.now());
+        if (!paused && !document.hidden && !finishing) input.resume();
+        $('linkPause').textContent=t(paused?'Resume':'Pause');
         status(paused?'Trade paused.':'Trade resumed.');
       },
       selectStream(dual) {
@@ -249,7 +279,7 @@ export function openTrade(game, token, pauseSolo, resume) {
         guestStream.addTrack(destination.stream.getAudioTracks()[0]);
         return guestStream;
       },
-      receiveKeys(mask){remoteMask = mask;},
+      receiveKeys(mask){remote.receive(mask,performance.now());},
       onStream(media,dual) {
         $('viewer').srcObject = media;
         $('viewer').hidden = false;
@@ -281,11 +311,16 @@ export function openTrade(game, token, pauseSolo, resume) {
   function begin() {
     running = true;
     $('linkPause').hidden=false;
-    $('linkPause').textContent='Pause';
+    $('linkPause').textContent=t('Pause');
     status('Use the in-game link cable to trade.');
     requestAnimationFrame(tick);
   }
-  window.addEventListener('pagehide',dispose,options);
+  window.addEventListener('pagehide',event=>{
+    const writes=dispose();
+    if (event.persisted) window.addEventListener('pageshow',()=>{
+      Promise.resolve(writes).then(()=>resume('Trade interrupted. Reopening local progress.'),error=>resume(error.message));
+    },{once:true});
+  },options);
   $('tradePanel').addEventListener('pointerdown',()=>context?.resume().catch(()=>{}),options);
   start().catch(error=>leave(error.message));
   return {dispose};

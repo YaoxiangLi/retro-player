@@ -9,12 +9,12 @@ const sha = async bytes => Array.from(new Uint8Array(await crypto.subtle.digest(
 export const cartridgeHash = sha;
 export function newLinkInvite() { return {host:randomId(),key:inviteKey(),endpoint:networkOptions().endpoint}; }
 
-export function connectRoom({invite,hosting,romHash,stream,selectStream,dualView = false,approve,receiveSave,receiveKeys,onStream,onPause,onActive,onStatus,onFinish,onPaused,consented = false}) {
+export function connectRoom({invite,hosting,romHash,stream,selectStream,dualView = false,approve,receiveSave,receiveKeys,onStream,onPause,onActive,onStatus,onFinish,onPaused,confirmRestore,consented = false}) {
   if (!validId(invite.host) || !/^[a-f0-9]{64}$/.test(invite.key) || !/^[a-f0-9]{64}$/.test(romHash)) throw Error('Invalid link invitation or game hash.');
   const id = hosting ? invite.host : randomId();
   let other = hosting ? null : invite.host;
   let peer,transport,channel,signal,closed=false,receiving=null,outgoing=null;
-  let finishAck,finishTimer,finishPromise,confirmed=false,requested=false,paused=false,finalStored=false;
+  let finishAck,finishTimer,finishPromise,confirmed=false,requested=false,paused=false,finalDigest=null;
   let readyResolve,readyReject,offerRetry,answer,answerReceived=false, pairedVideo=false;
   const declined = new Set();
   const ready = new Promise((ok,fail)=>{readyResolve=ok;readyReject=fail;});
@@ -24,6 +24,7 @@ export function connectRoom({invite,hosting,romHash,stream,selectStream,dualView
   function close(reason='Link closed.') {
     if (closed) return;
     closed=true;
+    if (hosting) receiveKeys?.(0);
     clearTimeout(timeout);
     clearInterval(offerRetry);
     clearTimeout(finishTimer);
@@ -49,12 +50,14 @@ export function connectRoom({invite,hosting,romHash,stream,selectStream,dualView
     if (typeof data !== 'string' || data.length > 1024) throw Error('Invalid link message.');
     const m=JSON.parse(data);
     if (m.type === 'keys' && hosting && Number.isInteger(m.mask) && m.mask >= 0 && m.mask <= 1023) return receiveKeys(m.mask);
-    if (m.type === 'finished' && !hosting && finalStored) {
+    if (m.type === 'finished' && !hosting && finalDigest && m.digest===finalDigest) {
+      if (!confirmed) await confirmRestore(finalDigest);
+      if (closed) return;
       confirmed=true;
-      send({type:'finished-ack'});
+      send({type:'finished-ack',digest:finalDigest});
       return;
     }
-    if (m.type === 'finished-ack' && hosting) { finishAck?.resolve(); return; }
+    if (m.type === 'finished-ack' && hosting && finalDigest && m.digest===finalDigest) { finishAck?.resolve(); return; }
     if (m.type === 'finish' && hosting && onFinish) { void onFinish(); return; }
     if (m.type === 'pause-request' && hosting && typeof m.value === 'boolean') return setPaused(m.value);
     if (!hosting && (m.type === 'pause' || m.type === 'resume')) {
@@ -72,7 +75,7 @@ export function connectRoom({invite,hosting,romHash,stream,selectStream,dualView
       receiving=null;
       if (await sha(file.bytes) !== file.digest) throw Error('Save verification failed.');
       await receiveSave(file.kind,file.bytes,file.digest);
-      if (file.kind === 'final') finalStored=true;
+      if (file.kind === 'final') finalDigest=file.digest;
       if (!closed) send({type:'received',digest:file.digest});
       return;
     }
@@ -130,7 +133,7 @@ export function connectRoom({invite,hosting,romHash,stream,selectStream,dualView
       try {
         createPeer();
         const sdp=await gather(peer,await peer.createOffer());
-        const offer = {action:'link',version:2,consented,romHash,sdp,dualView};
+        const offer = {action:'link',version:3,consented,romHash,sdp,dualView};
         if (closed) return;
         offerRetry=setInterval(()=>{
           if (!closed && !answerReceived) signal.send(other,'OFFER',offer).catch(error=>{
@@ -153,7 +156,7 @@ export function connectRoom({invite,hosting,romHash,stream,selectStream,dualView
     }
     if(hosting && m?.action==='link' && !other) {
       other=src;
-      const allowed=m.version===2 && m.consented===true && m.romHash===romHash && await approve(src.slice(-6));
+      const allowed=m.version===3 && m.consented===true && m.romHash===romHash && await approve(src.slice(-6));
       if (closed) return;
       if(!allowed) {
         declined.add(src);
@@ -175,12 +178,12 @@ export function connectRoom({invite,hosting,romHash,stream,selectStream,dualView
         await sender.sender.replaceTrack(track);
         sender.sender.setStreams(media);
       }
-      answer={action:'linked',version:2,sdp:await gather(peer,await peer.createAnswer()),dualView:pairedVideo};
+      answer={action:'linked',version:3,sdp:await gather(peer,await peer.createAnswer()),dualView:pairedVideo};
       await signal.send(src,'ANSWER',answer);
     } else if(!hosting && src===other) {
       if(m?.action==='declined') return close('Host declined or cartridge revisions differ.');
       if(m?.action==='linked' && !answerReceived) {
-        if (m.version !== 2) return close('Both players must refresh to the current trade protocol.');
+        if (m.version !== 3) return close('Both players must refresh to the current trade protocol.');
         answerReceived=true;
         pairedVideo = dualView && m.dualView === true;
         clearInterval(offerRetry);
@@ -199,11 +202,11 @@ export function connectRoom({invite,hosting,romHash,stream,selectStream,dualView
     },
     finish() {
       if (finishPromise) return finishPromise;
-      if (!hosting || channel?.readyState !== 'open') throw Error('Connection closed before final confirmation.');
+      if (!hosting || !finalDigest || channel?.readyState !== 'open') throw Error('Final save unavailable for confirmation.');
       finishPromise = new Promise((resolve,reject)=>{
         finishAck={resolve,reject};
-        finishTimer=setTimeout(()=>close('Final acknowledgment timed out. Checkpoints retained.'),15000);
-        send({type:'finished'});
+        finishTimer=setTimeout(()=>close('Final acknowledgment timed out. Checkpoints retained.'),150000);
+        send({type:'finished',digest:finalDigest});
       });
       return finishPromise;
     },
@@ -211,9 +214,16 @@ export function connectRoom({invite,hosting,romHash,stream,selectStream,dualView
       if (hosting || requested || closed) return;
       send({type:'finish'});
       requested=true;
-      finishTimer=setTimeout(()=>close('Host did not confirm completion. Checkpoints retained.'),60000);
+      finishTimer=setTimeout(()=>close('Host did not confirm completion. Checkpoints retained.'),180000);
     },
-    setKeys(mask) {if(!hosting && channel?.readyState==='open') send({type:'keys',mask});},
+    setKeys(mask) {
+      if (hosting || closed) return false;
+      try {
+        if (channel?.readyState!=='open') throw Error('Link disconnected during input.');
+        send({type:'keys',mask});
+        return true;
+      } catch (error) { close(error.message); return false; }
+    },
     pause(value = true) { setPaused(value); },
     async sendSave(bytes,kind = hosting?'checkpoint':'original') {
       if (!(bytes instanceof Uint8Array) || !bytes.length || bytes.length>saveLimit || channel?.readyState!=='open' || outgoing) throw Error('Cannot transfer this save.');
@@ -229,23 +239,10 @@ export function connectRoom({invite,hosting,romHash,stream,selectStream,dualView
           for(let pos=0;pos<snapshot.length;pos+=16384) channel.send(snapshot.slice(pos,pos+16384));
           send({type:'end'});
         });
+        if (kind==='final') finalDigest=digest;
       } finally {clearTimeout(timer);outgoing=null;}
     }
   };
 }
 
-export async function storeLinkSave(key,bytes) {
-  const db=await new Promise((resolve,reject)=>{
-    const open=indexedDB.open('retro-link-recovery',1);
-    open.onupgradeneeded=()=>open.result.createObjectStore('saves');
-    open.onsuccess=()=>resolve(open.result);
-    open.onerror=()=>reject(open.error);
-  });
-  try {
-    await new Promise((resolve,reject)=>{
-      const tx=db.transaction('saves','readwrite');
-      tx.objectStore('saves').put(bytes,key);
-      tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);
-    });
-  } finally {db.close();}
-}
+export {storeLinkSave} from '../storage/guest-copies.js';

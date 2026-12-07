@@ -1,9 +1,10 @@
+import {t} from '../ui/language.js';
 // Keep game input outside the canvas so DS taps still go directly to melonDS.
 export function attachTouchControls(runtime, core) {
   const root = runtime.elements.parent;
   const controls = document.createElement('div');
   controls.className = 'touch-controls';
-  controls.setAttribute('aria-label', 'Touch controls');
+  controls.setAttribute('aria-label', t('Touch controls'));
 
   const left = group('touch-left');
   const right = group('touch-right');
@@ -35,9 +36,9 @@ export function attachTouchControls(runtime, core) {
   function button(group, label, input, accessible = label) {
     const element = document.createElement('button');
     element.type = 'button';
-    element.textContent = label;
+    element.textContent = t(label);
     element.dataset.input = input;
-    element.setAttribute('aria-label', accessible);
+    element.setAttribute('aria-label', t(accessible));
     group.append(element);
   }
 

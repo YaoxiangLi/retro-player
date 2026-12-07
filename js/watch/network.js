@@ -1,3 +1,4 @@
+import {t} from '../ui/language.js';
 export const publicSignaling = 'wss://0.peerjs.com/peerjs';
 
 export function signalingEndpoint(value = publicSignaling) {
@@ -42,21 +43,21 @@ export function mountNetworkSettings(container, {signaling = false} = {}) {
     relay:relay?.urls, username:relay?.username, credential:relay?.credential};
   for (const [name, text, type, placeholder] of fields) {
     const label = document.createElement('label');
-    label.textContent = text;
+    label.textContent = t(text);
     const field = document.createElement('input');
     Object.assign(field, {name,type,placeholder,value:values[name] ?? '',autocomplete:'off'});
     label.append(field);
     form.append(label);
   }
   const relayMode = document.createElement('label');
-  relayMode.textContent = 'Use only my TURN relay';
+  relayMode.textContent = t('Use only my TURN relay');
   const requireRelay = document.createElement('input');
   requireRelay.type = 'checkbox';
   requireRelay.checked = Boolean(relayOnly);
   relayMode.append(requireRelay);
   form.append(relayMode);
   const button = document.createElement('button');
-  button.textContent = 'Save connection settings';
+  button.textContent = t('Save connection settings');
   const status = document.createElement('p');
   status.setAttribute('role', 'status');
   form.append(button,status);
@@ -76,8 +77,8 @@ export function mountNetworkSettings(container, {signaling = false} = {}) {
       if (endpoint) localStorage.setItem(endpointKey,endpoint);
       if (urls) sessionStorage.setItem(relayKey, JSON.stringify({urls,username,credential}));
       else sessionStorage.removeItem(relayKey);
-      status.textContent = 'Saved. Start a new connection to apply.';
-    } catch (error) { status.textContent = error.message; }
+      status.textContent = t('Saved. Start a new connection to apply.');
+    } catch (error) { status.textContent = t(error.message); }
   };
   container.append(form);
 }

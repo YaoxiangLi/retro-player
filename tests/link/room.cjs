@@ -53,6 +53,7 @@ async function verifyRoom(browser, url) {
     assert.deepEqual(await guest.evaluate(()=>window.received.slice(0,3)),['checkpoint',0x73,0x42]);
     await guest.evaluate(()=>window.room.close());
     await host.waitForFunction(()=>Boolean(window.paused));
+    assert.equal(await host.evaluate(()=>window.keys),0);
     console.log('Verified browser link input, both save transfers, guest storage acknowledgment and disconnect pause.');
   } finally { await Promise.all([host.close(),guest.close()]); }
 }

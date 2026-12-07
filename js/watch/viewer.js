@@ -1,3 +1,4 @@
+import {initializeLanguage,t} from '../ui/language.js';
 import {mountNetworkSettings} from './network.js';
 import {validId, randomId, openConnection, makePeer, gather, chatExchange} from './connection.js';
 import {showCode} from './chat-code.js';
@@ -12,7 +13,8 @@ mountNetworkSettings(document.getElementById('viewerNetwork'));
 const guestId = randomId(), video = document.getElementById('game');
 const join = document.getElementById('join'), sound = document.getElementById('sound');
 const codes = document.getElementById('chatCodes');
-const status = message => { document.getElementById('status').textContent = message; };
+initializeLanguage();
+const status = message => { document.getElementById('status').textContent = t(message); };
 let transport, signal, timeout, resend, conversation, closed = false;
 function stop(reason, retry = true) {
   if (closed) return;
@@ -25,7 +27,7 @@ function stop(reason, retry = true) {
   video.srcObject = null;
   video.hidden = sound.hidden = codes.hidden = true;
   join.hidden = !retry;
-  join.textContent = 'Try again';
+  join.textContent = t('Try again');
   join.onclick = () => location.reload();
   status(reason);
   if (retry && !throughChat) retryTimer = setTimeout(() => location.reload(), 5000);
@@ -35,7 +37,7 @@ window.addEventListener('pagehide', () => { stop('Viewing ended.', false); clear
 if (!validId(hostId) || !/^[0-9a-f]{64}$/.test(key || '')) stop('Open the private invitation sent by your friend.', false);
 else if (throughChat) {
   join.hidden = false;
-  join.textContent = 'Create request code';
+  join.textContent = t('Create request code');
   status('Create a request code to send to your friend.');
 } else status('Opening the live stream…');
 if (!closed) join.onclick = () => {
@@ -99,7 +101,7 @@ if (!closed) join.onclick = () => {
       const code = await exchange.encode(hostId, 'OFFER', {action:'join', sdp, conversation:true});
       if (closed) return;
       codes.hidden = false;
-      status('Send your request code to your friend. Viewer code ' + guestId.slice(-6) + '.');
+      status(t('Send your request code to your friend. Viewer code {code}.',{code:guestId.slice(-6)}));
       showCode(document.getElementById('requestCode'), document.getElementById('copyRequest'), code, status);
       const form = document.getElementById('replyForm');
       form.onsubmit = async event => {
@@ -132,7 +134,7 @@ if (!closed) join.onclick = () => {
 };
 if (!closed && !throughChat) join.click();
 function updateSoundButton() {
-  sound.textContent = video.muted ? 'Enable sound' : 'Mute sound';
+  sound.textContent = t(video.muted ? 'Enable sound' : 'Mute sound');
 }
 async function playWithSound() {
   video.muted = false;

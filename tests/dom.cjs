@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const source = name=>fs.readFileSync(path.resolve(__dirname,'..',name),'utf8');
 for (const [page,modules] of [
-  ['index.html',['js/app.js','js/link/trade.js','js/offline.js']],
+  ['index.html',['js/app.js','js/link/trade.js','js/offline.js','js/ui/guest-recovery.js']],
   ['watch.html',['js/watch/viewer.js']], ['player.html',['js/player/frame.js']]
 ]) {
   const ids=Array.from(source(page).matchAll(/\bid="([^"]+)"/g),m=>m[1]);

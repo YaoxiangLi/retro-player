@@ -1,0 +1,55 @@
+name: Test and publish Retro Player
+on: [push, pull_request, workflow_dispatch]
+concurrency:
+  group: retro-player-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.14.0'
+          cache: npm
+      - run: npm ci
+      - name: Check offline asset hashes
+        run: |
+          python3 scripts/build-offline.py
+          git diff --exit-code -- offline-assets.js
+      - name: Install the three tested browser engines
+        run: npx --no-install playwright install --with-deps --only-shell chromium firefox webkit
+      - name: Run DOM, WASM, input and browser tests
+        run: xvfb-run -a npm test
+      - name: Package static site
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: |
+          git archive HEAD -- index.html player.html trade.html watch.html manifest.webmanifest 'sw.js' 'offline-assets.js' assets css js vendor LICENSE PLAYER.md README.md > "$RUNNER_TEMP/artifact.tar"
+      - uses: actions/upload-artifact@v6
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with:
+          name: github-pages
+          path: ${{ runner.temp }}/artifact.tar
+          retention-days: 1
+          if-no-files-found: error
+
+  deploy:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - id: publish
+        uses: actions/deploy-pages@v5

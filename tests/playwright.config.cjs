@@ -3,6 +3,7 @@ module.exports = {
   testDir:__dirname,
   testMatch:'p0.spec.cjs',
   timeout:120000,
+  fullyParallel:true,
   workers:2,
   use:{launchOptions:{args:['--enable-unsafe-swiftshader']}},
   outputDir:path.resolve(__dirname,'../test-results'),

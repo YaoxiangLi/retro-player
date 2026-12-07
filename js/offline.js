@@ -1,6 +1,7 @@
+import {t} from './ui/language.js';
 const status = document.getElementById('offlineStatus');
 function show(message) {
-  if (status) status.textContent = message;
+  if (status) status.textContent = t(message);
 }
 
 async function check(worker) {
