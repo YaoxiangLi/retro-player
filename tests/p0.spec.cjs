@@ -208,3 +208,36 @@ test('a ROM stored as a legacy ArrayBuffer stays playable',async({page})=>{
   await page.locator('#games .primary').click();
   await page.locator('#speed:enabled').waitFor();
 });
+
+test('Chinese and English persist across offline reload, games and Watch',async({page,context})=>{
+  await page.goto(url+'#settings');
+  const field=page.locator('#language');
+  await expect(field).toHaveValue('en');
+  await expect(page.locator('#offlineStatus')).toHaveText('Ready offline',{timeout:120000});
+  await field.selectOption('zh-CN');
+  await expect(page.locator('html')).toHaveAttribute('lang','zh-CN');
+  await expect(page.locator('#settings h1')).toHaveText('设置');
+  await expect(page.locator('#offlineStatus')).toHaveText('可离线游玩',{timeout:120000});
+  await page.evaluate(()=>navigator.serviceWorker.ready);
+  await context.setOffline(true);
+  await page.reload();
+  await expect(field).toHaveValue('zh-CN');
+  await page.getByRole('link',{name:'游戏库'}).click();
+  await expect(page.getByText('添加你的第一款游戏')).toBeVisible();
+  await page.locator('#romFiles').setInputFiles({name:'Settings.gba',mimeType:'application/octet-stream',buffer:require('./link/cartridge.cjs')()});
+  await expect(page.locator('#games h3')).toHaveText('Settings');
+  await page.getByRole('button',{name:'▶ 开始游戏'}).click();
+  await page.locator('#speed:enabled').waitFor();
+  await expect(page.frameLocator('#screen iframe').locator('html')).toHaveAttribute('lang','zh-CN');
+  await page.getByRole('button',{name:'菜单',exact:true}).click();
+  await expect(page.getByRole('button',{name:'与好友交换'})).toBeVisible();
+  await page.getByRole('button',{name:'退出游戏'}).click();
+  await page.goto(url+'watch.html');
+  await expect(page.getByRole('heading',{name:'观看好友'})).toBeVisible();
+  await expect(page.locator('#status')).toContainText('好友');
+  await page.getByRole('link',{name:'返回游戏库'}).click();
+  await page.getByRole('link',{name:'设置'}).click();
+  await field.selectOption('en');
+  await expect(page.locator('html')).toHaveAttribute('lang','en');
+  await expect(page.locator('#settings h1')).toHaveText('Settings');
+});

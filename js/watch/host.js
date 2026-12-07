@@ -1,3 +1,4 @@
+import {localizeMarkup,t} from '../ui/language.js';
 import {publicSignaling} from './network.js';
 import {createRoomInvitation, formatRoomInvitation} from './room-invite.js';
 import {openConnection, makePeer, gather, chatExchange} from './connection.js';
@@ -72,9 +73,10 @@ function startSession(game, invitation, visible, notify, stopSharing, reconnect)
     <button type="submit">Check request</button></form>
     <textarea class="watch-answer" aria-label="Reply code" readonly hidden></textarea>
     <button class="watch-copy-answer" hidden>Copy reply code</button>`;
+  localizeMarkup(dialog);
   (document.fullscreenElement || document.body).append(dialog);
   const element = name => dialog.querySelector('.watch-' + name);
-  const status = text => { element('status').textContent = text; };
+  const status = text => { element('status').textContent = t(text); };
   let link, media, transport, guest, offer, reply, timer, signal, conversation;
   let closed = false, throughChat = false, supportsConversation = false;
   let hostId, secret, room, failures = 0;
@@ -164,7 +166,7 @@ function startSession(game, invitation, visible, notify, stopSharing, reconnect)
   }
   element('copy').onclick = async () => {
     try {
-      if (navigator.share) { await navigator.share({title:'Watch my game',url:link}); return; }
+      if (navigator.share) { await navigator.share({title:t('Watch my game'),url:link}); return; }
       await navigator.clipboard.writeText(link);
       status('Link copied. Anyone with it can watch while sharing is on.');
     } catch (error) {
@@ -181,7 +183,7 @@ function startSession(game, invitation, visible, notify, stopSharing, reconnect)
     if (throughChat) url.searchParams.set('chat', '1');
     link = url.href;
     element('url').value = link;
-    element('copy').textContent = navigator.share ? 'Share invite' : 'Copy invite';
+    element('copy').textContent = t(navigator.share ? 'Share invite' : 'Copy invite');
     element('url').hidden = element('copy').hidden = false;
     status(throughChat ? 'Send this invite to your friend, then paste the request code they send back.'
       : 'Anyone with this link can watch while sharing is on. One viewer at a time.');

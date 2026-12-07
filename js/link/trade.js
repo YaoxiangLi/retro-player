@@ -1,3 +1,4 @@
+import {t} from '../ui/language.js';
 import {createRoomInvitation, decodeRoomInvitation, formatRoomInvitation} from '../watch/room-invite.js';
 import {openGbaLink} from './gba.mjs';
 import {guestInput,remoteInput,bindInterruptions} from './guest-input.mjs';
@@ -11,7 +12,7 @@ export function openTrade(game, token, pauseSolo, resume, restoreGuest) {
   const hosting = !token;
   const events = new AbortController();
   const options = {signal:events.signal};
-  const status = text => { $('linkStatus').textContent = text; };
+  const status = text => { $('linkStatus').textContent = t(text); };
   let meta, decision, paused=false;
   function ask(message) {
     status(message);
@@ -64,8 +65,8 @@ export function openTrade(game, token, pauseSolo, resume, restoreGuest) {
   bindInterruptions(window,document,interrupt,()=>{ if (!paused && !finishing) input.resume(); },options);
   for (const [index,label] of buttons.entries()) {
     const button = document.createElement('button');
-    button.textContent = ({Left:'←',Right:'→',Up:'↑',Down:'↓'})[label] || label;
-    button.setAttribute('aria-label',label);
+    button.textContent = ({Left:'←',Right:'→',Up:'↑',Down:'↓'})[label] || t(label);
+    button.setAttribute('aria-label',t(label));
     button.style.setProperty('--control',label.toLowerCase());
     button.onpointerdown = event => {
       if (input.suspended || paused || finishing) return;
@@ -207,14 +208,14 @@ export function openTrade(game, token, pauseSolo, resume, restoreGuest) {
   $('linkShare').onclick = async () => {
     const url = $('linkURL').value;
     try {
-      if (navigator.share) await navigator.share({title:'Trade with me',url});
+      if (navigator.share) await navigator.share({title:t('Trade with me'),url});
       else { await navigator.clipboard.writeText(url); status('Invitation copied. Waiting for your friend.'); }
     } catch (error) {
       if (error.name !== 'AbortError') { $('linkURL').select(); status('Copy this invitation for your friend.'); }
     }
   };
   async function start() {
-    if (!hosting && !await ask('Join '+game.title+' in GBA link mode? Your device will read your battery save and share a temporary copy, inputs and game state with the host. The host keeps a recovery copy in their browser (IndexedDB) and can export it for you. Copies are cleared after your game verifies restoration. Interrupted copies stay until explicitly deleted.')) {
+    if (!hosting && !await ask(t('Join {game} in GBA link mode? Your device will read your battery save and share a temporary copy, inputs and game state with the host. The host keeps a recovery copy in their browser (IndexedDB) and can export it for you. Copies are cleared after your game verifies restoration. Interrupted copies stay until explicitly deleted.',{game:game.title}))) {
       leave('Trade declined.');
       return;
     }
@@ -248,7 +249,7 @@ export function openTrade(game, token, pauseSolo, resume, restoreGuest) {
           $('linkInvite').hidden = false;
         }
       },
-      approve(code) { return ask('Player '+code+' agreed to share their save. The full ROM hash matches '+game.title+'. Start two-player GBA link mode?'); },
+      approve(code) { return ask(t('Player {code} agreed to share their save. The full ROM hash matches {game}. Start two-player GBA link mode?',{code,game:game.title})); },
       async confirmRestore(finalDigest) {
         finishing=true;
         $('linkLeave').disabled=true;
@@ -267,7 +268,7 @@ export function openTrade(game, token, pauseSolo, resume, restoreGuest) {
         interrupt();
         remote.receive(0,performance.now());
         if (!paused && !document.hidden && !finishing) input.resume();
-        $('linkPause').textContent=paused?'Resume':'Pause';
+        $('linkPause').textContent=t(paused?'Resume':'Pause');
         status(paused?'Trade paused.':'Trade resumed.');
       },
       selectStream(dual) {
@@ -310,7 +311,7 @@ export function openTrade(game, token, pauseSolo, resume, restoreGuest) {
   function begin() {
     running = true;
     $('linkPause').hidden=false;
-    $('linkPause').textContent='Pause';
+    $('linkPause').textContent=t('Pause');
     status('Use the in-game link cable to trade.');
     requestAnimationFrame(tick);
   }

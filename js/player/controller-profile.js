@@ -1,3 +1,4 @@
+import {t} from '../ui/language.js';
 import {isSpeedShortcut} from '../storage/settings-manager.js';
 
 // Use physical input indices so different Bluetooth modes can keep separate mappings.
@@ -35,10 +36,10 @@ export function identifyButtons(dialog, core, refresh, speedOnly = false) {
         }
         refresh();
         dialog.close();
-      } catch { prompt.textContent = 'Controller settings could not be saved on this device.'; }
+      } catch { prompt.textContent = t('Controller settings could not be saved on this device.'); }
       return;
     }
-    prompt.textContent = 'Press ' + steps[step][1] + ' on ' + chosen.id;
+    prompt.textContent = t('Press {button} on {controller}',{button:t(steps[step][1]),controller:chosen.id});
   };
   const poll = () => {
     if (!dialog.open || step >= steps.length) return;
@@ -48,25 +49,25 @@ export function identifyButtons(dialog, core, refresh, speedOnly = false) {
       if (chosen) { skip.disabled = false; advance(); }
     } else {
       const pad = pads.find(pad => pad.id === chosen.id && pad.index === chosen.index);
-      if (!pad) { prompt.textContent = 'Controller disconnected. Close and start again.'; skip.disabled = true; return; }
+      if (!pad) { prompt.textContent = t('Controller disconnected. Close and start again.'); skip.disabled = true; return; }
       const held = inputs(pad);
       if (!held.size) released = true;
       if (released && held.size === 1) {
         const [input] = held;
         if (Object.values(mapping).includes(input)) {
-          prompt.textContent = 'Already assigned. Choose another button for ' + steps[step][1];
+          prompt.textContent = t('Already assigned. Choose another button for {button}',{button:t(steps[step][1])});
           released = false;
         } else { mapping[steps[step][0]] = input; advance(); }
       }
     }
     raf = requestAnimationFrame(poll);
   };
-  skip.textContent = skipLabel;
+  skip.textContent = t(skipLabel);
   skip.disabled = true;
   skip.onclick = advance;
   dialog.querySelector('#closePad').onclick = () => dialog.close();
   dialog.addEventListener('close', () => cancelAnimationFrame(raf), {once:true});
-  prompt.textContent = 'Press any button on the controller you want to identify.';
+  prompt.textContent = t('Press any button on the controller you want to identify.');
   dialog.showModal();
   poll();
 }
@@ -75,7 +76,7 @@ export function attachControls(runtime, core, shortcut, ratio, updateTouch) {
   let active = '', profile, speedBinding, speedHeld = false, previous = new Set();
   const fullscreenSpeed = document.createElement('button');
   fullscreenSpeed.className = 'fullscreen-speed';
-  fullscreenSpeed.setAttribute('aria-label','Fast-forward');
+  fullscreenSpeed.setAttribute('aria-label',t('Fast-forward'));
   runtime.elements.parent.append(fullscreenSpeed);
   const manager = runtime.gameManager;
   const speed = enabled => {

@@ -1,9 +1,10 @@
+import {language,t} from './language.js';
 import {listGuestCopies,deleteGuestCopy,exportGuestCopy,importGuestCopy} from '../storage/guest-copies.js';
 import {getROM,listGames} from '../data.js';
 
 export function mountGuestRecovery() {
   const $=id=>document.getElementById(id);
-  const status=text=>{$('guestRecoveryStatus').textContent=text;};
+  const status=text=>{$('guestRecoveryStatus').textContent=t(text);};
   const details=$('guestRecovery');
   async function render() {
     const [games,copies]=await Promise.all([listGames(),listGuestCopies()]);
@@ -11,15 +12,15 @@ export function mountGuestRecovery() {
     $('guestRecoveryGame').replaceChildren(...gba.map(game=>new Option(game.title,game.id)));
     const list=$('guestCopies');
     list.replaceChildren();
-    if (!copies.length) list.textContent='No guest copies on this device.';
+    if (!copies.length) list.textContent=t('No guest copies on this device.');
     for (const copy of copies) {
       const [,id,,kind]=copy.key;
       const game=gba.find(game=>game.id===id);
       const row=document.createElement('p');
-      row.textContent=[game?.title || copy.title || id, Number.isFinite(copy.createdAt)?new Date(copy.createdAt).toLocaleString():'Unknown time',kind,
-        !copy.token?'Legacy copy without verification metadata':game?'Matching ROM in library':'Matching ROM required'].join(' · ')+' ';
+      row.textContent=[game?.title || copy.title || id, Number.isFinite(copy.createdAt)?new Date(copy.createdAt).toLocaleString(language):t('Unknown time'),t(kind),
+        t(!copy.token?'Legacy copy without verification metadata':game?'Matching ROM in library':'Matching ROM required')].join(' · ')+' ';
       const download=document.createElement('button');
-      download.textContent='Export';
+      download.textContent=t('Export');
       download.disabled=!game || !copy.token;
       download.onclick=async()=>{
         try {
@@ -34,9 +35,9 @@ export function mountGuestRecovery() {
         } catch(error) {status(error.message);}
       };
       const remove=document.createElement('button');
-      remove.textContent='Delete';
+      remove.textContent=t('Delete');
       remove.onclick=async()=>{
-        if (!confirm('Delete this guest copy from this device? Confirm your guest has recovered their save first.')) return;
+        if (!confirm(t('Delete this guest copy from this device? Confirm your guest has recovered their save first.'))) return;
         try {
           const deleted=await deleteGuestCopy(copy);
           await render();
@@ -50,7 +51,7 @@ export function mountGuestRecovery() {
   $('guestRecoveryFile').onchange=async event=>{
     const file=event.target.files[0],id=$('guestRecoveryGame').value;
     event.target.value='';
-    if (!file || !confirm('Restore this guest save for the selected game? Your current solo save will be backed up when you play.')) return;
+    if (!file || !confirm(t('Restore this guest save for the selected game? Your current solo save will be backed up when you play.'))) return;
     try {
       const queue=async()=>importGuestCopy(file,await getROM(id));
       const queued=navigator.locks ? await navigator.locks.request('retro-player:game:'+id,{ifAvailable:true},lock=>{

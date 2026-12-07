@@ -1,3 +1,4 @@
+import {localizeMarkup,t} from '../ui/language.js';
 const messageLimit = 500;
 
 export function createConversation(container, notify = () => {}) {
@@ -14,6 +15,7 @@ export function createConversation(container, notify = () => {}) {
     <button type="button" class="watch-voice-play" hidden>Play voice audio</button>
     <p class="watch-conversation-status" role="status"></p>
     <audio autoplay playsinline></audio>`;
+  localizeMarkup(panel);
   container.append(panel);
   const messages = panel.querySelector('.watch-messages');
   const status = panel.querySelector('.watch-conversation-status');
@@ -27,13 +29,13 @@ export function createConversation(container, notify = () => {}) {
 
   function addMessage(author, text) {
     const entry = document.createElement('p');
-    entry.textContent = author + ': ' + text;
+    entry.textContent = t(author) + ': ' + text;
     messages.append(entry);
     if (messages.childElementCount > 100) messages.firstElementChild.remove();
     messages.scrollTop = messages.scrollHeight;
   }
   function updateMic() {
-    mic.textContent = localTrack ? 'Turn off mic' : 'Turn on mic';
+    mic.textContent = t(localTrack ? 'Turn off mic' : 'Turn on mic');
     mic.setAttribute('aria-pressed', String(Boolean(localTrack)));
   }
   function stopMic() {
@@ -70,9 +72,9 @@ export function createConversation(container, notify = () => {}) {
       }
     } catch (error) {
       stopMic();
-      if (!closed) status.textContent = error.name === 'NotAllowedError'
+      if (!closed) status.textContent = t(error.name === 'NotAllowedError'
         ? 'Allow microphone access in your browser to use voice.'
-        : 'The microphone could not start. You can still use text chat.';
+        : 'The microphone could not start. You can still use text chat.');
     } finally { mic.disabled = false; }
   };
   function updateEndedMic() {
@@ -88,7 +90,7 @@ export function createConversation(container, notify = () => {}) {
       channel.send(text);
       addMessage('You', text);
       input.value = '';
-    } catch { status.textContent = 'The message could not be sent.'; }
+    } catch { status.textContent = t('The message could not be sent.'); }
   };
 
   return {

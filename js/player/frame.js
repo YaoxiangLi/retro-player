@@ -1,3 +1,4 @@
+import {language,localizeMarkup,t} from '../ui/language.js';
 import {attachDsDisplay} from './ds-display.js';
 import {attachTouchControls} from './touch-controls.js';
 import {attachControls} from './controller-profile.js';
@@ -8,6 +9,7 @@ import {restoreCheckpoint} from '../storage/trade-saves.js';
 
 import {requiredBIOS, getBIOS} from '../storage/bios-manager.js';
 
+localizeMarkup(document.documentElement);
 window.startRetroPlayer = async ({ id, title, core, romURL, settings, tradeSave }, onStart, onError, onReady, onPlayback) => {
   const data = new URL('./vendor/emulatorjs/data/', document.baseURI);
   document.getElementById('game').dataset.system = core;
@@ -21,6 +23,8 @@ window.startRetroPlayer = async ({ id, title, core, romURL, settings, tradeSave 
   }
   Object.assign(window, {
     EJS_externalFiles: firmware,
+    EJS_language: language==='zh-CN' ? 'zh-CN' : 'en-US',
+    EJS_disableAutoLang: false,
     EJS_player: '#game',
     EJS_core: core,
     EJS_gameUrl: romURL,
@@ -45,7 +49,7 @@ window.startRetroPlayer = async ({ id, title, core, romURL, settings, tradeSave 
       const runtime = window.EJS_emulator;
       if (runtime.getSettingValue('save-state-location') === 'browser' && runtime.saveInBrowserSupported()) {
         runtime.storage.states.put(runtime.getBaseFileName() + '.state',state)
-          .then(()=>runtime.displayMessage(runtime.localization('SAVE SAVED TO BROWSER'))).catch(()=>runtime.displayMessage('Could not save state.'));
+          .then(()=>runtime.displayMessage(runtime.localization('SAVE SAVED TO BROWSER'))).catch(()=>runtime.displayMessage(t('Could not save state.')));
       } else window.retroSaveFiles?.exportFile(state,'.state');
     },
     EJS_onLoadSave: () => window.retroSaveFiles?.chooseFile(),
@@ -56,11 +60,11 @@ window.startRetroPlayer = async ({ id, title, core, romURL, settings, tradeSave 
         try {
           await restoreCheckpoint(runtime.gameManager,id,tradeSave);
         } catch (error) {
-          onError('Trade recovery paused. '+error.message+' Fix the problem and open the game again to retry.');
+          onError(t('Trade recovery paused. {reason} Fix the problem and open the game again to retry.',{reason:t(error.message)}));
           return;
         }
       }
-      window.retroSaveFiles = cartridgeFiles(runtime,title,core,message=>runtime.displayMessage(message));
+      window.retroSaveFiles = cartridgeFiles(runtime,title,core,message=>runtime.displayMessage(t(message)));
       const updateTouch = attachTouchControls(runtime, core);
       if (core === 'nds') window.setDsDisplay = attachDsDisplay(runtime,settings.ndsDisplay);
       attachControls(runtime, core, settings.speedKey, settings.speedRatio, updateTouch);

@@ -87,12 +87,20 @@ async function verifyTrade(browser, url, ending='guest') {
     const invite = await host.locator('#linkURL').inputValue();
     assert.match(new URL(invite).hash,/^#t\/[A-Za-z0-9_-]{22}~[a-f0-9]{8}$/);
     if (ending==='consent-timeout') await guest.clock.install();
+    if (ending==='guest-decline') {
+      await guest.goto(url+'#settings');
+      await guest.locator('#language').selectOption('zh-CN');
+      await guest.waitForFunction(()=>document.documentElement.lang==='zh-CN');
+    }
     await guest.goto(invite);
     await guest.locator('#linkAllow').waitFor();
     assert.equal(await host.locator('#linkAllow').isVisible(),false);
     if (ending==='guest-decline' || ending==='consent-timeout') {
       if (ending==='consent-timeout') await guest.clock.fastForward(300001);
-      else await guest.locator('#linkDeny').click();
+      else {
+        assert.match(await guest.locator('#linkStatus').textContent(),/房主.*IndexedDB.*导出/);
+        await guest.getByRole('button',{name:'拒绝',exact:true}).click();
+      }
       await guest.locator('#library').waitFor();
       assert.equal(await host.locator('#display').isVisible(),false);
       assert.deepEqual(trace,[]);

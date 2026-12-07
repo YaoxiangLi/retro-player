@@ -1,3 +1,4 @@
+import {initializeLanguage,language,t} from './ui/language.js';
 import {mountGuestRecovery} from "./ui/guest-recovery.js";
 import {addDsDisplaySettings} from './ui/ds-display-settings.js';
 import {mountNetworkSettings} from './watch/network.js';
@@ -12,12 +13,13 @@ import {pendingCheckpoint, tradeProgress, recoverOriginal, digest} from './stora
 
 import {playerReady} from './offline.js';
 
+initializeLanguage();
 await playerReady;
 mountGuestRecovery();
 const $ = id => document.getElementById(id);
 const node = (tag, text, className) => {
   const element = document.createElement(tag);
-  if (text !== undefined) element.textContent = text;
+  if (text !== undefined) element.textContent = tag==='h3' ? text : t(text);
   if (className) element.className = className;
   return element;
 };
@@ -31,14 +33,14 @@ function notify(message) {
   const notice = $('notice');
   const container = document.body.classList.contains('expanded') ? $('emulator') : document.body;
   if (notice.parentElement !== container) container.append(notice);
-  notice.textContent = message;
+  notice.textContent = t(message);
   notice.hidden = false;
   clearTimeout(timer);
   timer = setTimeout(() => notice.hidden = true, 6500);
 }
 const report = error => notify(error.message || String(error));
 const emulator = new EmulatorManager($('screen'), (state, message) => {
-  $('state').textContent = message || state;
+  $('state').textContent = t(message || state);
   $('state').dataset.running = String(state === 'running');
 }, notify);
 let ownership, releasing=Promise.resolve();
@@ -79,8 +81,8 @@ function stop() {
   }
   current = null;
   $('exit').hidden = true;
-  $('gameTitle').textContent = 'Emulator';
-  $('state').textContent = 'Select a game from your library to play.';
+  $('gameTitle').textContent = t('Emulator');
+  $('state').textContent = t('Select a game from your library to play.');
 }
 function navigate() {
   const sections = [...document.querySelectorAll('main > section')];
@@ -104,7 +106,7 @@ async function play(game) {
     location.hash = 'emulator';
     navigate();
     $('gameTitle').textContent = game.title;
-    $('state').textContent = 'Opening local cartridge…';
+    $('state').textContent = t('Opening local cartridge…');
     $('exit').hidden = false;
     await ownGame(game,ticket);
     if (ticket !== version) return;
@@ -116,7 +118,7 @@ async function play(game) {
     await launchSolo(game,blob,settings,tradeSave,ticket);
   } catch (error) {
     if (ticket === version) {
-      $('state').textContent = error.message;
+      $('state').textContent = t(error.message);
       notify(error.message);
       if (game.system==='gba' && await tradeProgress(game.id).catch(report) && ticket===version) {
         $('tradeRecovery').hidden=false;
@@ -133,7 +135,7 @@ async function launchSolo(game,blob,settings,tradeSave,ticket) {
   const system = byId(game.system);
   activeSpeedKey = settings.speedKey;
   dsDisplay = settings.ndsDisplay;
-  $('speed').title = activeSpeedKey ? 'Fast-forward (' + speedKeys[activeSpeedKey] + ')' : 'Fast-forward';
+  $('speed').title = activeSpeedKey ? t('Fast-forward ({key})',{key:speedKeys[activeSpeedKey]}) : t('Fast-forward');
   sizePlayer($('screen'),system,settings.scale);
   if (tradeSave && await digest(await blob.arrayBuffer()) !== game.id.slice(4)) throw Error('The stored ROM does not match this checkpoint. Reimport the matching cartridge.');
   if (ticket !== version) return;
@@ -159,7 +161,7 @@ function renderCards(container, items) {
   }
   for (const game of items) {
     const card = node('article', undefined, 'card');
-    const played = game.lastPlayed ? new Date(game.lastPlayed).toLocaleDateString() : 'Never played';
+    const played = game.lastPlayed ? new Date(game.lastPlayed).toLocaleDateString(language) : t('Never played');
     card.append(systemIcon(byId(game.system)), node('small', byId(game.system).name.toUpperCase()), node('h3', game.title),
       node('p', ((game.size / 1048576).toFixed(2)) + ' MB · ' + played));
     const supported = byId(game.system).status === 'available';
@@ -170,7 +172,7 @@ function renderCards(container, items) {
     {
       const remove = node('button', 'Remove');
       remove.onclick = async () => {
-        if (!confirm('Remove “' + game.title + '” from the library? Your saves stay on this device.')) return;
+        if (!confirm(t('Remove “{game}” from the library? Your saves stay on this device.',{game:game.title}))) return;
         try { await removeGame(game.id); await refresh(); } catch (error) { report(error); }
       };
       card.append(remove);
@@ -188,7 +190,7 @@ function renderLibrary() {
   const latest = games.filter(game => game.lastPlayed).sort(recentFirst)[0];
   $('resume').hidden = !latest;
   if (latest) {
-    $('resume').textContent = 'Resume ' + latest.title;
+    $('resume').textContent = t('Resume {game}',{game:latest.title});
     $('resume').onclick = () => play(latest);
   }
 }
@@ -199,7 +201,7 @@ async function refresh() {
 for (const system of systems) $('systemFilter').add(new Option(system.name, system.id));
 async function ingest(files) {
   for (const file of files) {
-    try { await importROM(file); notify('Imported ' + file.name); }
+    try { await importROM(file); notify(t('Imported {game}',{game:file.name})); }
     catch (error) { report(error); }
   }
   await refresh();
@@ -221,8 +223,8 @@ for (const id of ['search','systemFilter','sort']) $(id).oninput = renderLibrary
 async function biosStatus() {
   const filenames = await listBIOS();
   const missing = requiredBIOS.filter(f => !filenames.includes(f));
-  $('biosStatus').textContent = (missing.length ? 'Optional for direct boot · Missing ' + missing.join(', ') : 'DS firmware imported') +
-    (filenames.length ? ' · Stored ' + filenames.join(', ') : '');
+  $('biosStatus').textContent = (missing.length ? t('Optional for direct boot · Missing {files}',{files:missing.join(', ')}) : t('DS firmware imported')) +
+    (filenames.length ? ' · ' + t('Stored {files}',{files:filenames.join(', ')}) : '');
 }
 $('biosPick').onclick = () => $('biosFiles').click();
 $('biosFiles').onchange = async event => {
@@ -233,8 +235,8 @@ $('biosFiles').onchange = async event => {
 function pads() {
   try {
     const names = [...(navigator.getGamepads?.() || [])].filter(Boolean).map(p => p.id);
-    $('pads').textContent = names.length ? names.join(', ') : 'Press a controller button to detect a connected gamepad.';
-  } catch { $('pads').textContent = 'Gamepad detection is unavailable in this browser.'; }
+    $('pads').textContent = names.length ? names.join(', ') : t('Press a controller button to detect a connected gamepad.');
+  } catch { $('pads').textContent = t('Gamepad detection is unavailable in this browser.'); }
 }
 window.addEventListener('gamepadconnected', pads);
 window.addEventListener('gamepaddisconnected', pads);
@@ -253,7 +255,7 @@ async function initialize() {
   $('scale').value = settings.scale;
   $('scale').onchange = () => setSettings({scale: $('scale').value}).catch(report);
   $('volume').value = Math.round(settings.volume * 100);
-  for (const [code, label] of Object.entries(speedKeys)) $('speedKey').add(new Option(label,code));
+  for (const [code, label] of Object.entries(speedKeys)) $('speedKey').add(new Option(t(label),code));
   $('speedRatio').value = String(settings.speedRatio);
   $('speedRatio').onchange = () => setSettings({speedRatio: Number($('speedRatio').value)}).catch(report);
   $('speedKey').value = settings.speedKey;
@@ -336,14 +338,14 @@ function leaveExpanded() {
   document.body.classList.remove('expanded');
   const notice = $('notice');
   if (notice.parentElement === $('emulator')) document.body.append(notice);
-  $('expand').textContent = 'Fullscreen';
+  $('expand').textContent = t('Fullscreen');
   if (document.fullscreenElement === $('emulator')) document.exitFullscreen().catch(report);
 }
 $('expand').onclick = async () => {
   closeMenu();
   if (document.body.classList.contains('expanded')) { leaveExpanded(); return; }
   document.body.classList.add('expanded');
-  $('expand').textContent = 'Leave fullscreen';
+  $('expand').textContent = t('Leave fullscreen');
   try { await $('emulator').requestFullscreen?.(); } catch { /* The edge-to-edge layout is active. */ }
 };
 window.addEventListener('retro-exit-expanded', leaveExpanded);
@@ -354,7 +356,7 @@ for (const id of ['controls','bindSpeed']) $(id).onclick = () => {
   if (!emulator.session?.started) return;
   closeMenu();
   const dialog = $('pairDialog');
-  dialog.querySelector('h2').textContent = id === 'bindSpeed' ? 'Set fast-forward button' : 'Identify buttons';
+  dialog.querySelector('h2').textContent = t(id === 'bindSpeed' ? 'Set fast-forward button' : 'Identify buttons');
   identifyButtons(dialog, current.system,
     () => emulator.session?.frame.contentWindow.retroControls?.refreshPad(), id === 'bindSpeed');
 };

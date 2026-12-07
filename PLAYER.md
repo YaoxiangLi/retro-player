@@ -59,3 +59,5 @@ During the session, your game is on the left and your friend’s is on the right
 
 
 The host temporarily holds a guest recovery copy in local IndexedDB. A clean finish waits for both final saves and verification in the guest’s solo emulator before clearing those host-side guest copies. On interruption, the host can use **Settings → Guest trade recovery** to export a copy privately. The guest selects their matching ROM and the recovery file in the same panel, then opens the game. Existing pending progress takes priority. After the guest confirms recovery, the host can delete the copy. If the connection drops, reopen the game to use the most recent checkpoint stored on this device. If recovery fails, choose **Retry trade save** after freeing device storage, or **Restore pre-trade backup** to return to the session's original progress. The failed checkpoint is archived before the backup is selected. Clearing browser storage removes these copies.
+
+Choose **Settings → Language** for English or 简体中文. The choice is saved on this device and works offline. 游戏语言取决于 ROM；界面语言可在「设置 → 语言」切换。
