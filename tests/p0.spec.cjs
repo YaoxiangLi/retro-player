@@ -154,3 +154,44 @@ test('host recovery export and guest restore preserve both solo saves',async({br
     expect(remaining).toEqual([0,false]);
   } finally {await Promise.all([host.close(),guest.close()]);}
 });
+
+test('128 MiB DS cartridge imports and reopens from IndexedDB',async({page})=>{
+  await page.goto(url);
+  const id=await page.evaluate(async()=>{
+    const {importROM}=await import('./js/rom/rom-manager.js');
+    const first=new Uint8Array(1024*1024);
+    const view=new DataView(first.buffer);
+    for (const base of [0x20,0x30]) {
+      view.setUint32(base,0x8000,true);
+      view.setUint32(base+12,4,true);
+    }
+    const chunk=new Blob([new Uint8Array(first.length)]);
+    const cartridge=new File([first,...Array(127).fill(chunk)],'Large.nds');
+    return (await importROM(cartridge)).id;
+  });
+  await page.reload();
+  await expect(page.locator('#games h3')).toHaveText('Large');
+  const restored=await page.evaluate(async id=>{
+    const {getROM}=await import('./js/rom/rom-manager.js');
+    const {digest}=await import('./js/storage/trade-saves.js');
+    const rom=await getROM(id);
+    return [rom.size,'nds-'+await digest(await rom.arrayBuffer())];
+  },id);
+  expect(restored).toEqual([128*1024*1024,id]);
+});
+
+test('a ROM stored as a legacy ArrayBuffer stays playable',async({page})=>{
+  await page.goto(url);
+  await page.locator('#romFiles').setInputFiles({name:'Legacy.gba',mimeType:'application/octet-stream',buffer:require('./link/cartridge.cjs')()});
+  await page.locator('#games .primary').waitFor();
+  await page.evaluate(async()=>{
+    const {listGames,getROM}=await import('./js/rom/rom-manager.js');
+    const {transaction}=await import('./js/storage/database.js');
+    const [game]=await listGames();
+    const bytes=await (await getROM(game.id)).arrayBuffer();
+    await transaction('roms','readwrite',tx=>tx.objectStore('roms').put(bytes,game.id));
+  });
+  await page.reload();
+  await page.locator('#games .primary').click();
+  await page.locator('#speed:enabled').waitFor();
+});

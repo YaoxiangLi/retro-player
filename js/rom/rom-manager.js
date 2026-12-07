@@ -24,7 +24,7 @@ export async function importROM(file) {
     request.onsuccess = () => {
       if (request.result) { finish(request.result); return; }
       games.add(game);
-      tx.objectStore('roms').add(bytes, game.id);
+      tx.objectStore('roms').add(new Blob([bytes], {type:'application/octet-stream'}), game.id);
       finish(game);
     };
   });
