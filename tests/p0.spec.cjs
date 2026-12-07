@@ -127,6 +127,22 @@ test('host recovery export and guest restore preserve both solo saves',async({br
     await guest.locator('#games .primary').click();
     await guest.locator('#speed:enabled').waitFor();
     expect(await guest.evaluate(()=>document.querySelector('#screen iframe').contentWindow.EJS_emulator.gameManager.getSaveFile(false)[0])).toBe(0x73);
+    const replay=await guest.evaluate(async({original,id})=>{
+      const {importGuestCopy}=await import('./js/storage/guest-copies.js');
+      const {getROM}=await import('./js/data.js');
+      const {tradeProgress}=await import('./js/storage/trade-saves.js');
+      const manager=document.querySelector('#screen iframe').contentWindow.EJS_emulator.gameManager;
+      const newer=new Uint8Array(manager.getSaveFile(false));
+      newer[0]=0x61;
+      manager.FS.writeFile(manager.getSaveFilePath(),newer);
+      manager.loadSaveFiles();
+      manager.restart();
+      await new Promise((ok,fail)=>manager.saveSaveFiles(error=>error?fail(error):ok()));
+      const secondCopy=new Blob([JSON.stringify({...original,token:crypto.randomUUID()})]);
+      const queued=await importGuestCopy(secondCopy,await getROM(id));
+      return [queued,Boolean(await tradeProgress(id)),manager.getSaveFile(false)[0]];
+    },{original,id});
+    expect(replay).toEqual([false,false,0x61]);
     const remaining=await host.evaluate(async(id)=>{
       const s=await import('./js/storage/guest-copies.js');
       const [copy]=await s.listGuestCopies();

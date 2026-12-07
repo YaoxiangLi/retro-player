@@ -95,6 +95,12 @@ export async function decodeGuestCopy(file,rom) {
   return record;
 }
 
+// Host and guest independently assign tokens to the same verified battery snapshot.
+export function sameGuestProgress(existing,record) {
+  return existing?.player==='guest' && existing.id===record.id &&
+    existing.sessionId===record.sessionId && existing.checksum===record.checksum;
+}
+
 export async function importGuestCopy(file,rom) {
   const record=await decodeGuestCopy(file,rom);
   // Queue only in an empty slot. The existing solo restore backs up and verifies native SRAM.
@@ -104,12 +110,12 @@ export async function importGuestCopy(file,rom) {
     const pending=store.get(key);
     pending.onsuccess=()=>{
       if (pending.result) {
-        if (pending.result.token===record.token && pending.result.checksum===record.checksum) return finish(false);
+        if (sameGuestProgress(pending.result,record)) return finish(false);
         return fail(Error('Restore the existing pending checkpoint first.'));
       }
       const receipt=store.get('trade-imported:'+record.id);
       receipt.onsuccess=()=>{
-        if (receipt.result?.token===record.token && receipt.result.checksum===record.checksum) return finish(false);
+        if (sameGuestProgress(receipt.result,record)) return finish(false);
         store.put(record,key);
         finish(true);
       };

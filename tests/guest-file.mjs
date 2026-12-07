@@ -23,3 +23,12 @@ test('reject corruption before queuing any restore',async()=>{
   damaged.bytes='AAAA'+damaged.bytes.slice(4);
   await assert.rejects(decodeGuestCopy(new Blob([JSON.stringify(damaged)]),rom),/checksum/);
 });
+
+test('host export matches the guest receipt for the same progress despite independent tokens',async()=>{
+  const {sameGuestProgress}=await import('../js/storage/guest-copies.js');
+  const receipt={...record,kind:'imported',token:'guest-generated-token'};
+  assert.equal(sameGuestProgress(receipt,record),true);
+  for (const difference of [{player:'host'},{sessionId:'another-room'},{id:'another-rom'},{checksum:'another-save'}]) {
+    assert.equal(sameGuestProgress({...receipt,...difference},record),false);
+  }
+});
