@@ -37,7 +37,7 @@ for (const [name,verify] of [['GBA',verifyGame],['DS',ds]]) {
     require('node:path').resolve(__dirname,'..'),verify));
 }
 for (const engine of ['firefox','webkit']) test(engine+' library and DS',async({playwright})=>{
-  const browser=await playwright[engine].launch({headless:engine!=='firefox' || !process.env.DISPLAY});
+  const browser=await playwright[engine].launch({args:[],headless:engine!=='firefox' || !process.env.DISPLAY});
   try {
     const page=await browser.newPage();
     await page.goto(url);
@@ -46,7 +46,7 @@ for (const engine of ['firefox','webkit']) test(engine+' library and DS',async({
   } finally { await browser.close(); }
 });
 test('iPhone WebKit touch viewport',async({playwright})=>{
-  const browser=await playwright.webkit.launch();
+  const browser=await playwright.webkit.launch({args:[]});
   try {
     const page=await browser.newPage(devices['iPhone 13']);
     await page.goto(url);
