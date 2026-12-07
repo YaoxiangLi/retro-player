@@ -1,6 +1,9 @@
 import {systems} from '../core/system-registry.js';
 import {transaction, read} from '../storage/database.js';
 
+// Keep binary values below browser IPC limits. Every part commits with the game row.
+const partSize = 8 * 1024 * 1024;
+
 export async function importROM(file) {
   const extension = file.name.toLowerCase().match(/\.[^.]+$/)?.[0];
   const system = systems.find(entry => entry.extensions.includes(extension));
@@ -24,7 +27,15 @@ export async function importROM(file) {
     request.onsuccess = () => {
       if (request.result) { finish(request.result); return; }
       games.add(game);
-      tx.objectStore('roms').add(new Blob([bytes], {type:'application/octet-stream'}), game.id);
+      const roms=tx.objectStore('roms');
+      if (bytes.byteLength<=partSize) {
+        roms.add(bytes,game.id);
+      } else {
+        roms.add({format:'parts-v1',size:bytes.byteLength},game.id);
+        for (let offset=0;offset<bytes.byteLength;offset+=partSize) {
+          roms.add(bytes.slice(offset,offset+partSize),[game.id,offset]);
+        }
+      }
       finish(game);
     };
   });
@@ -32,8 +43,34 @@ export async function importROM(file) {
 
 export function listGames() { return read('games', 'getAll'); }
 export async function getROM(id) {
-  const stored = await read('roms', 'get', id);
-  return stored instanceof ArrayBuffer ? new Blob([stored], {type:'application/octet-stream'}) : stored;
+  return transaction('roms','readonly',(tx,finish,fail)=>{
+    const store=tx.objectStore('roms');
+    const header=store.get(id);
+    header.onsuccess=()=>{
+      const stored=header.result;
+      if (!stored || stored instanceof Blob) return finish(stored);
+      const type={type:'application/octet-stream'};
+      if (stored instanceof ArrayBuffer) return finish(new Blob([stored],type));
+      if (stored.format!=='parts-v1' || !Number.isSafeInteger(stored.size) || stored.size<=0)
+        return fail(Error('Invalid stored cartridge. Remove it and import it again.'));
+      const parts=[];
+      let offset=0;
+      const cursor=store.openCursor(IDBKeyRange.bound([id,0],[id,Infinity]));
+      cursor.onsuccess=()=>{
+        const part=cursor.result;
+        if (!part) {
+          if (offset!==stored.size) return fail(Error('Incomplete cartridge. Remove it and import it again.'));
+          return finish(new Blob(parts,type));
+        }
+        if (part.key[1]!==offset || !(part.value instanceof ArrayBuffer) ||
+            part.value.byteLength!==Math.min(partSize,stored.size-offset))
+          return fail(Error('Invalid cartridge part. Remove the cartridge and import it again.'));
+        parts.push(part.value);
+        offset+=part.value.byteLength;
+        part.continue();
+      };
+    };
+  });
 }
 
 export function markPlayed(id) {
@@ -49,7 +86,9 @@ export function markPlayed(id) {
 export function removeGame(id) {
   return transaction(['games', 'roms'], 'readwrite', tx => {
     tx.objectStore('games').delete(id);
-    tx.objectStore('roms').delete(id);
+    const roms=tx.objectStore('roms');
+    roms.delete(id);
+    roms.delete(IDBKeyRange.bound([id,0],[id,Infinity]));
   });
 }
 

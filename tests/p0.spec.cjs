@@ -155,7 +155,7 @@ test('host recovery export and guest restore preserve both solo saves',async({br
   } finally {await Promise.all([host.close(),guest.close()]);}
 });
 
-test('128 MiB DS cartridge imports and reopens from IndexedDB',async({page})=>{
+async function verifyLargeCartridge(page) {
   await page.goto(url);
   const id=await page.evaluate(async()=>{
     const {importROM}=await import('./js/rom/rom-manager.js');
@@ -178,7 +178,20 @@ test('128 MiB DS cartridge imports and reopens from IndexedDB',async({page})=>{
     return [rom.size,'nds-'+await digest(await rom.arrayBuffer())];
   },id);
   expect(restored).toEqual([128*1024*1024,id]);
-});
+  const removed=await page.evaluate(async id=>{
+    const {removeGame,getROM}=await import('./js/rom/rom-manager.js');
+    const {read}=await import('./js/storage/database.js');
+    await removeGame(id);
+    return [await getROM(id),await read('roms','count',IDBKeyRange.bound([id,0],[id,Infinity]))];
+  },id);
+  expect(removed).toEqual([undefined,0]);
+}
+for (const engine of ['chromium','firefox','webkit']) {
+  test(engine+' 128 MiB DS cartridge imports and reopens from IndexedDB',async({playwright})=>{
+    const browser=await playwright[engine].launch({args:[],headless:engine!=='firefox' || !process.env.DISPLAY});
+    try { await verifyLargeCartridge(await browser.newPage()); } finally { await browser.close(); }
+  });
+}
 
 test('a ROM stored as a legacy ArrayBuffer stays playable',async({page})=>{
   await page.goto(url);
