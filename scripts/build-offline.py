@@ -9,6 +9,7 @@ runtime = site / 'vendor/emulatorjs/data'
 files = {
     site / 'index.html', site / 'player.html', site / 'watch.html', site / 'manifest.webmanifest',
     site / 'trade.html',
+    site / 'vendor/mgba-link/core.mjs', site / 'vendor/mgba-link/mgba-splitscreen-web.wasm',
     runtime / 'loader.js', runtime / 'emulator.min.js', runtime / 'emulator.min.css',
     runtime / 'version.json'
 }

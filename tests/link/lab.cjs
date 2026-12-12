@@ -152,6 +152,17 @@ async function verifyTrade(browser, url, ending='guest') {
     if (ending.startsWith('input-')) {
       await guest.bringToFront();
       await guest.locator('#linkStatus').click();
+      if (ending==='input-controller') {
+        const right=guest.locator('#linkButtons [aria-label=Right]');
+        await right.hover();
+        await guest.mouse.down();
+        await host.waitForFunction(()=>window.inputTrace.at(-1)?.mask===16);
+        await guest.evaluate(()=>Object.defineProperty(navigator,'getGamepads',{value:()=>[{buttons:[]}]}));
+        await guest.locator('#linkButtons').waitFor({state:'hidden'});
+        await host.waitForFunction(()=>window.inputTrace.at(-1)?.mask===0,null,{timeout:3000});
+        await guest.mouse.up();
+        return;
+      }
       await guest.keyboard.down('ArrowRight');
       await host.waitForFunction(()=>window.inputTrace.at(-1)?.mask===16);
       if (ending==='input-disconnect') {

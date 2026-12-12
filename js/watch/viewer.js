@@ -9,7 +9,8 @@ let invitation;
 try { invitation = await decodeRoomInvitation(location.hash,'watch'); } catch { invitation = {}; }
 const {host:hostId, key, endpoint} = invitation;
 const throughChat = new URLSearchParams(location.search).has('chat');
-mountNetworkSettings(document.getElementById('viewerNetwork'));
+const networkPanel = document.getElementById('viewerNetwork');
+mountNetworkSettings(networkPanel);
 const guestId = randomId(), video = document.getElementById('game');
 const join = document.getElementById('join'), sound = document.getElementById('sound');
 const codes = document.getElementById('chatCodes');
@@ -30,9 +31,13 @@ function stop(reason, retry = true) {
   join.textContent = t('Try again');
   join.onclick = () => location.reload();
   status(reason);
-  if (retry && !throughChat) retryTimer = setTimeout(() => location.reload(), 5000);
+  if (retry && !throughChat && !networkPanel.open) retryTimer = setTimeout(() => location.reload(), 5000);
 }
 let retryTimer;
+// Let the viewer finish editing the relay before explicitly retrying.
+networkPanel.addEventListener('toggle', () => {
+  if (networkPanel.open) clearTimeout(retryTimer);
+});
 window.addEventListener('pagehide', () => { stop('Viewing ended.', false); clearTimeout(retryTimer); });
 if (!validId(hostId) || !/^[0-9a-f]{64}$/.test(key || '')) stop('Open the private invitation sent by your friend.', false);
 else if (throughChat) {
@@ -119,7 +124,7 @@ if (!closed) join.onclick = () => {
       };
     }
     signal = openConnection(guestId, key, {onFailure:reason => {
-      stop(reason + ' Ask your friend to choose Connect through chat for a backup invite.');
+      stop(t(reason) + ' ' + t('Ask your friend to choose Connect through chat for a backup invite.'));
     }, endpoint, async onReady() {
       try {
         const sdp = await offer;

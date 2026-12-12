@@ -11,7 +11,7 @@ const ds = require('./player-nds.cjs');
 const url='http://127.0.0.1:18498/';
 process.env.TEST_URL=url;
 
-for (const ending of ['guest-restore-failure','input-blur','input-hidden','input-leave','input-disconnect','host','guest','both','duplicate','host-crash','guest-crash','write-failure','guest-decline','consent-timeout','host-decline','guest-cancel','host-cancel']) {
+for (const ending of ['input-controller','guest-restore-failure','input-blur','input-hidden','input-leave','input-disconnect','host','guest','both','duplicate','host-crash','guest-crash','write-failure','guest-decline','consent-timeout','host-decline','guest-cancel','host-cancel']) {
   test('trade '+ending,async({browser})=>verifyTrade(browser,url,ending));
 }
 for (const scenario of ['refresh-replay','wrong-rom','quota','corrupt','rollback','legacy']) {
@@ -58,8 +58,8 @@ test('iPhone WebKit touch viewport',async({playwright})=>{
   } finally { await browser.close(); }
 });
 
-test('second tab cannot overwrite an active GBA game',async({page,context})=>{
-  const file={name:'Locked.gba',mimeType:'application/octet-stream',buffer:require('./link/cartridge.cjs')()};
+for (const system of ['GBA','NDS']) test('second tab cannot overwrite an active '+system+' game',async({page,context})=>{
+  const file={name:'Locked.'+system.toLowerCase(),mimeType:'application/octet-stream',buffer:system==='GBA'?require('./link/cartridge.cjs')():ds.cartridge()};
   await page.goto(url);
   await page.locator('#romFiles').setInputFiles(file);
   await page.locator('#games .primary').click();
@@ -222,6 +222,12 @@ test('Chinese and English persist across offline reload, games and Watch',async(
   await context.setOffline(true);
   await page.reload();
   await expect(field).toHaveValue('zh-CN');
+  // Trade still needs a peer, but losing internet must not prevent loading its core.
+  await page.evaluate(async()=>{
+    await import('./js/link/trade.js');
+    const response=await fetch('./vendor/mgba-link/mgba-splitscreen-web.wasm');
+    await WebAssembly.compile(await response.arrayBuffer());
+  });
   await page.getByRole('link',{name:'游戏库'}).click();
   await expect(page.getByText('添加你的第一款游戏')).toBeVisible();
   await page.locator('#romFiles').setInputFiles({name:'Settings.gba',mimeType:'application/octet-stream',buffer:require('./link/cartridge.cjs')()});
@@ -240,4 +246,16 @@ test('Chinese and English persist across offline reload, games and Watch',async(
   await field.selectOption('en');
   await expect(page.locator('html')).toHaveAttribute('lang','en');
   await expect(page.locator('#settings h1')).toHaveText('Settings');
+});
+
+test('Watch keeps relay edits during a failed connection',async({page})=>{
+  await page.routeWebSocket('wss://0.peerjs.com/**',socket=>socket.close());
+  await page.goto(url+'watch.html#AAAAAAAAAAAAAAAAAAAAAA');
+  await page.locator('#join').waitFor();
+  await page.locator('#viewerNetwork summary').click();
+  const relay=page.locator('input[name=relay]');
+  await relay.fill('turn:example.org:3478');
+  await page.waitForTimeout(5500);
+  await expect(relay).toHaveValue('turn:example.org:3478');
+  await expect(page.locator('#join')).toBeVisible();
 });

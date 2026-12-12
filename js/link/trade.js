@@ -116,6 +116,7 @@ export function openTrade(game, token, pauseSolo, resume, restoreGuest) {
     if (paused) { requestAnimationFrame(tick); return; }
     let pad;
     try { pad = Array.from(navigator.getGamepads?.() || []).find(Boolean); } catch {}
+    if (pad) touchMask = 0;
     $('linkButtons').hidden = Boolean(pad);
     const padMask = gamepad.reduce((mask,index,i)=>setBit(mask,i,pad?.buttons[index]?.pressed),0);
     const mask = input.suspended ? 0 : keyboardMask | touchMask | input.pad(padMask);

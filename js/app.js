@@ -45,7 +45,7 @@ const emulator = new EmulatorManager($('screen'), (state, message) => {
 }, notify);
 let ownership, releasing=Promise.resolve();
 async function ownGame(game,ticket) {
-  if (game.system!=='gba' || !navigator.locks || ownership?.id===game.id) return;
+  if (!navigator.locks || ownership?.id===game.id) return;
   await releasing;
   if (version!==ticket) throw Error('Game closed.');
   let acquired,failed;

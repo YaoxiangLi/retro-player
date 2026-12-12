@@ -9,6 +9,7 @@ const {verifyGame} = require('./browser.cjs');
 const verifyDS = require('./player-nds.cjs');
 
 const types = {
+  '.mjs': 'text/javascript', '.wasm': 'application/wasm',
   '.css': 'text/css', '.html': 'text/html', '.js': 'text/javascript',
   '.json': 'application/json', '.png': 'image/png', '.webmanifest': 'application/manifest+json'
 };
