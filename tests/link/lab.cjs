@@ -247,8 +247,21 @@ async function verifyTrade(browser, url, ending='guest') {
       assert.equal(await guest.locator('#linkLeave').isDisabled(),true);
       return;
     }
-    if (ending==='both') await Promise.all([host,guest].map(p=>p.locator('#linkLeave').click()));
-    else await (ending==='host'?host:guest).locator('#linkLeave').click();
+    if (ending==='both') {
+      // Keep the guest request in flight until the host also clicks. Otherwise
+      // the first click can hide the second button before Playwright reaches it.
+      await guest.evaluate(()=>{
+        const send=RTCDataChannel.prototype.send;
+        RTCDataChannel.prototype.send=function(data){
+          if (typeof data!=='string' || JSON.parse(data).type!=='finish') return send.call(this,data);
+          RTCDataChannel.prototype.send=send;
+          window.deliverFinish=()=>send.call(this,data);
+        };
+      });
+      await guest.locator('#linkLeave').click();
+      await host.locator('#linkLeave').click();
+      await guest.evaluate(()=>window.deliverFinish());
+    } else await (ending==='host'?host:guest).locator('#linkLeave').click();
     for (const [page,id,other] of [[host,hostGame,0x73],[guest,guestGame,0x42]]) {
       await page.locator('#tradePanel').waitFor({state:'hidden'});
       await waitForStorage(()=>page.evaluate(async ({id,other})=>{
