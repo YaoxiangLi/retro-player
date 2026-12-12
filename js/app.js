@@ -193,12 +193,17 @@ function renderCards(container, items) {
   }
 }
 function renderLibrary() {
+  const hideFilters = games.length < 2;
+  document.querySelector('.filters').hidden = hideFilters;
+  if (hideFilters) {
+    $('search').value = '';
+    $('systemFilter').value = '';
+  }
   const items = games.filter(g => g.title.toLowerCase().includes($('search').value.toLowerCase()) &&
     (!$('systemFilter').value || g.system === $('systemFilter').value));
   const recentFirst = (a,b) => Number(new Date(b.lastPlayed || 0)) - Number(new Date(a.lastPlayed || 0));
   items.sort($('sort').value === 'name' ? (a,b) => a.title.localeCompare(b.title) : recentFirst);
   renderCards($('games'), items);
-  document.querySelector('.filters').hidden = games.length < 2;
   const latest = games.filter(game => game.lastPlayed).sort(recentFirst)[0];
   $('resume').hidden = !latest;
   if (latest) {

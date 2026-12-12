@@ -193,6 +193,21 @@ for (const engine of ['chromium','firefox','webkit']) {
   });
 }
 
+test('removing a filtered game leaves the last cartridge visible',async({page})=>{
+  await page.goto(url);
+  await page.locator('#romFiles').setInputFiles([
+    {name:'First.gba',mimeType:'application/octet-stream',buffer:require('./link/cartridge.cjs')()},
+    {name:'Second.nds',mimeType:'application/octet-stream',buffer:ds.cartridge()}
+  ]);
+  await page.locator('#search').fill('First');
+  await page.locator('#systemFilter').selectOption('gba');
+  await expect(page.locator('#games h3')).toHaveText('First');
+  page.once('dialog',dialog=>dialog.accept());
+  await page.getByRole('button',{name:'Remove',exact:true}).click();
+  await expect(page.locator('#games h3')).toHaveText('Second');
+  await expect(page.locator('.filters')).toBeHidden();
+});
+
 test('a ROM stored as a legacy ArrayBuffer stays playable',async({page})=>{
   await page.goto(url);
   await page.locator('#romFiles').setInputFiles({name:'Legacy.gba',mimeType:'application/octet-stream',buffer:require('./link/cartridge.cjs')()});
