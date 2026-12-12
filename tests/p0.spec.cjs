@@ -14,7 +14,7 @@ process.env.TEST_URL=url;
 for (const ending of ['input-controller','guest-restore-failure','input-blur','input-hidden','input-leave','input-disconnect','host','guest','both','duplicate','host-crash','guest-crash','write-failure','guest-decline','consent-timeout','host-decline','guest-cancel','host-cancel']) {
   test('trade '+ending,async({browser})=>verifyTrade(browser,url,ending));
 }
-for (const scenario of ['refresh-replay','wrong-rom','quota','corrupt','rollback','legacy']) {
+for (const scenario of ['refresh-replay','wrong-rom','quota','corrupt','rollback','legacy','locked-tab']) {
   test('checkpoint '+scenario,async({page})=>verifyRecovery(page,url,scenario));
 }
 test('room input and disconnect',async({browser})=>verifyRoom(browser,url));

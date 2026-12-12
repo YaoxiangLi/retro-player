@@ -63,6 +63,8 @@ function stop() {
   $('emulator').classList.remove('trading','linked');
   $('tradePanel').hidden = true;
   $('tradeRecovery').hidden = true;
+  $('retryRecovery').onclick = null;
+  $('useOriginal').onclick = null;
   stopWatch?.();
   stopWatch = null;
   $('watchHost').hidden = true;
@@ -77,7 +79,7 @@ function stop() {
   if (ownership) {
     const held=ownership;
     ownership=null;
-    releasing=Promise.allSettled([closing,writes]).then(()=>{held.release(); return held.done;});
+    releasing=Promise.allSettled([closing,writes,held.recovery]).then(()=>{held.release(); return held.done;});
   }
   current = null;
   $('exit').hidden = true;
@@ -98,6 +100,7 @@ function navigate() {
 async function play(game) {
   if (byId(game.system)?.status !== 'available') { notify('Support for this system is planned.'); return; }
   let ticket=version;
+  let acquired=false;
   try {
     stop();
     ticket = version;
@@ -110,6 +113,7 @@ async function play(game) {
     $('exit').hidden = false;
     await ownGame(game,ticket);
     if (ticket !== version) return;
+    acquired=true;
     const [blob, settings, tradeSave] = await Promise.all([
       getROM(game.id), getSettings(), game.system === 'gba' ? pendingCheckpoint(game.id) : null
     ]);
@@ -120,12 +124,20 @@ async function play(game) {
     if (ticket === version) {
       $('state').textContent = t(error.message);
       notify(error.message);
-      if (game.system==='gba' && await tradeProgress(game.id).catch(report) && ticket===version) {
+      if (acquired && game.system==='gba' && await tradeProgress(game.id).catch(report) && ticket===version) {
         $('tradeRecovery').hidden=false;
         $('retryRecovery').onclick=()=>play(game);
-        $('useOriginal').onclick=async()=>{
-          try { await recoverOriginal(game.id); if (ticket===version) play(game); }
-          catch (failure) { report(failure); }
+        $('useOriginal').onclick=async function() {
+          if (ticket!==version || this.disabled) return;
+          this.disabled=true;
+          try {
+            const recovery=recoverOriginal(game.id);
+            // Navigation must keep the game lock until the replacement commits.
+            if (ownership) ownership.recovery=recovery;
+            await recovery;
+            if (ticket===version) play(game);
+          } catch (failure) { if (ticket===version) report(failure); }
+          finally { this.disabled=false; }
         };
       }
     }

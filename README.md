@@ -10,4 +10,4 @@ From the repository root, run `python3 -m http.server 8000` and open `http://loc
 
 Install the pinned development dependencies with `npm install`, install Playwright browsers with `npx playwright install --with-deps`, then run `npm test`. Firefox graphics tests on headless Linux may need Xvfb and a headed launch.
 
-Run `python3 scripts/build-offline.py` after changing site assets. GitHub Pages publishes directly from the root of `main`.
+Run `python3 scripts/build-offline.py` after changing site assets. GitHub Actions checks the offline inventory and runs the test suite before deploying selected files from `main` to GitHub Pages.

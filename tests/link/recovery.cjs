@@ -28,6 +28,17 @@ async function verifyRecovery(page, url, scenario) {
     }
     return game.id;
   },scenario);
+  if (scenario==='locked-tab') {
+    const other=await page.context().newPage();
+    await other.goto(url);
+    // Await the entire launch handler, including any asynchronous recovery lookup.
+    await other.locator('#games .primary').evaluate(button=>button.onclick());
+    assert.match(await other.locator('#state').textContent(),/other tab/);
+    assert.equal(await other.locator('#tradeRecovery').isHidden(),true);
+    assert.equal(await other.locator('#useOriginal').evaluate(button=>button.onclick===null),true);
+    await other.close();
+    // The owner should still restore the pending final save on reload.
+  }
   if (scenario==='legacy') {
     await page.evaluate(async id=>{
       const {tradeProgress}=await import('./js/storage/trade-saves.js');
