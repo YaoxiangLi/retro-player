@@ -9,6 +9,23 @@ import {restoreCheckpoint} from '../storage/trade-saves.js';
 
 import {requiredBIOS, getBIOS} from '../storage/bios-manager.js';
 
+// The bundled core requests an optional wake lock without handling a denial.
+// Leave all other rejected promises visible to the browser.
+window.addEventListener('unhandledrejection', event => {
+  const reason = event.reason;
+  if (reason?.name === 'NotAllowedError' && reason.message === 'Wake Lock permission request denied') {
+    event.preventDefault();
+    console.warn(reason.message);
+  }
+});
+
+// Drops inside an iframe do not bubble to the library's drop handler.
+for (const name of ['dragover', 'drop']) {
+  window.addEventListener(name, event => {
+    if (event.dataTransfer?.types.includes('Files')) event.preventDefault();
+  }, true);
+}
+
 localizeMarkup(document.documentElement);
 window.startRetroPlayer = async ({ id, title, core, romURL, settings, tradeSave }, onStart, onError, onReady, onPlayback) => {
   const data = new URL('./vendor/emulatorjs/data/', document.baseURI);

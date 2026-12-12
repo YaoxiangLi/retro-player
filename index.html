@@ -18,7 +18,11 @@
   </head>
   <body>
     <header>
-      <a class="brand" href="#library"><b class="logo" aria-hidden="true">▥</b> Retro Player</a>
+      <a class="brand" href="#library"><svg class="logo" aria-hidden="true" viewBox="0 0 36 36">
+          <path fill="currentColor" d="M7 14h4v-4h4v4h4v4h-4v4h-4v-4H7z"/>
+          <circle cx="23" cy="21" r="2.2" fill="currentColor"/>
+          <circle cx="28" cy="15" r="2.2" fill="currentColor"/>
+        </svg> Retro Player</a>
       <nav aria-label="Main navigation">
       <a href="#library">Game Library</a><a href="#settings">Settings</a></nav>
     </header>
@@ -26,7 +30,22 @@
       <section id="library">
         <div class="heading">
           <h1>Game library</h1>
-          <button class="primary import">Import game</button>
+          <button class="primary import" id="addGame" hidden>Import game</button>
+        </div>
+        <div id="welcome" class="hero" hidden>
+          <div>
+            <h2>Add your first game</h2>
+            <p>Choose a .gba or .nds file from your device.</p>
+            <button class="primary import">Import game</button>
+          </div>
+          <div class="art" aria-hidden="true">
+            <div class="handheld">
+              <div class="glass"><img src="assets/landscape.png" alt=""></div>
+              <div class="cross"></div>
+              <div class="ab"><i></i><i></i></div>
+              <div class="speaker"></div>
+            </div>
+          </div>
         </div>
         <button id="resume" class="resume" hidden></button>
         <div class="filters" hidden>
@@ -83,7 +102,7 @@
       <section id="settings" hidden>
 
         <h1>Settings</h1>
-        <div class="panel">
+        <div class="panel" id="playbackDefaults">
           <h2>Playback defaults</h2>
           <label>Language <select id="language" disabled><option value="en" lang="en">English</option><option value="zh-CN" lang="zh-CN">简体中文</option></select></label>
           <span id="languageStatus" role="status"></span>

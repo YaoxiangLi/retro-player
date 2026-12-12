@@ -274,3 +274,51 @@ test('Watch keeps relay edits during a failed connection',async({page})=>{
   await expect(relay).toHaveValue('turn:example.org:3478');
   await expect(page.locator('#join')).toBeVisible();
 });
+
+test('phone settings fit and open recovery follows library changes',async({page})=>{
+  await page.goto(url+'#settings');
+  await page.locator('#guestRecovery summary').click();
+  await page.locator('#networkSettings summary').click();
+  await expect(page.locator('#guestRecoveryFile')).toBeDisabled();
+  for (const width of [320,375,390,768,1024]) {
+    await page.setViewportSize({width,height:720});
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+  await page.goto(url+'#library');
+  await page.locator('#romFiles').setInputFiles({
+    name:'Adventure.gba',mimeType:'application/octet-stream',buffer:require('./link/cartridge.cjs')()
+  });
+  await expect(page.locator('#games h3')).toHaveText('Adventure');
+  await page.goto(url+'#settings');
+  await expect(page.locator('#guestRecoveryGame option')).toHaveText('Adventure');
+  await expect(page.locator('#guestRecoveryFile')).toBeEnabled();
+});
+
+test('landscape menu stays accessible and file drops cannot interrupt play',async({page})=>{
+  const errors=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  await page.setViewportSize({width:667,height:320});
+  await page.goto(url);
+  await page.locator('#romFiles').setInputFiles({
+    name:'Journey.gba',mimeType:'application/octet-stream',buffer:require('./link/cartridge.cjs')()
+  });
+  await page.locator('#games .primary').click();
+  await page.locator('#speed:enabled').waitFor();
+  const menu=page.locator('#playMenu');
+  await menu.click();
+  await expect(page.locator('#exit')).toBeInViewport();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#playActions')).toBeHidden();
+  await expect(menu).toBeFocused();
+  function dropFile() {
+    const dataTransfer=new DataTransfer();
+    dataTransfer.items.add(new File(['bad'],'accidental.gba'));
+    return document.dispatchEvent(new DragEvent('drop',{dataTransfer,cancelable:true,bubbles:true}));
+  }
+  const frame=page.frameLocator('#screen iframe');
+  expect(await frame.locator('body').evaluate(dropFile)).toBe(false);
+  expect(await page.evaluate(dropFile)).toBe(false);
+  await expect(page.locator('#notice')).toContainText('Return to the library');
+  await expect(page.locator('#speed')).toBeEnabled();
+  expect(errors).toEqual([]);
+});

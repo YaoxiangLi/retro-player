@@ -15,7 +15,7 @@ import {playerReady} from './offline.js';
 
 initializeLanguage();
 await playerReady;
-mountGuestRecovery();
+const refreshRecovery = mountGuestRecovery();
 const $ = id => document.getElementById(id);
 const node = (tag, text, className) => {
   const element = document.createElement(tag);
@@ -71,6 +71,7 @@ function stop() {
   $('tradeGame').hidden = true;
   $('dsScreens').hidden = true;
   $('dsScreenDialog').close();
+  $('pairDialog').close();
   closeMenu();
   leaveExpanded();
   $('speed').disabled = true;
@@ -90,6 +91,7 @@ function navigate() {
   const sections = [...document.querySelectorAll('main > section')];
   const active = sections.find(el => el.id === location.hash.slice(1)) || $('library');
   if (current && active.id !== 'emulator') stop();
+  if (active.id === 'settings') refreshRecovery();
   document.body.classList.toggle('playing', active.id === 'emulator' && Boolean(current));
   sections.forEach(el => el.hidden = el !== active);
   document.querySelectorAll('nav a').forEach(a => {
@@ -105,6 +107,7 @@ async function play(game) {
     stop();
     ticket = version;
     current = game;
+    $('notice').hidden = true;
     try { sessionStorage.setItem('retro.active-game',game.id); } catch {}
     location.hash = 'emulator';
     navigate();
@@ -165,40 +168,45 @@ async function launchSolo(game,blob,settings,tradeSave,ticket) {
 function renderCards(container, items) {
   container.replaceChildren();
   container.className = 'grid';
-  if (!items.length) {
+  if (!items.length && games.length) {
     const empty = node('div', undefined, 'empty');
-    empty.append(node('strong', games.length ? 'No matching games' : 'Add your first game'),
-      node('p', games.length ? 'Try another title or system.' : 'Choose a .gba or .nds file from your device.'));
+    empty.append(node('strong', 'No matching games'),
+      node('p', 'Try another title or system.'));
     container.append(empty);
   }
   for (const game of items) {
     const card = node('article', undefined, 'card');
     const played = game.lastPlayed ? new Date(game.lastPlayed).toLocaleDateString(language) : t('Never played');
-    card.append(systemIcon(byId(game.system)), node('small', byId(game.system).name.toUpperCase()), node('h3', game.title),
-      node('p', ((game.size / 1048576).toFixed(2)) + ' MB · ' + played));
-    const supported = byId(game.system).status === 'available';
+    const system = byId(game.system);
+    const size = game.size < 1048576 ? Math.ceil(game.size / 1024) + ' KiB' : (game.size / 1048576).toFixed(2) + ' MiB';
+    card.append(systemIcon(system), node('small', system.name.toUpperCase()), node('h3', game.title),
+      node('p', size + ' · ' + played));
+    const supported = system.status === 'available';
     const launch = node('button', supported ? '▶ Play' : 'Planned', 'primary');
     launch.disabled = !supported;
     launch.onclick = () => play(game);
-    card.append(launch);
-    {
-      const remove = node('button', 'Remove');
-      remove.onclick = async () => {
-        if (!confirm(t('Remove “{game}” from the library? Your saves stay on this device.',{game:game.title}))) return;
-        try { await removeGame(game.id); await refresh(); } catch (error) { report(error); }
-      };
-      card.append(remove);
-    }
+    const actions = node('div', undefined, 'card-actions');
+    const remove = node('button', 'Remove');
+    remove.onclick = async () => {
+      if (!confirm(t('Remove “{game}” from the library? Your saves stay on this device.',{game:game.title}))) return;
+      try { await removeGame(game.id); await refresh(); } catch (error) { report(error); }
+    };
+    actions.append(launch, remove);
+    card.append(actions);
     container.append(card);
   }
 }
+function clearFilters() {
+  $('search').value = '';
+  $('systemFilter').value = '';
+}
+
 function renderLibrary() {
+  $('welcome').hidden = games.length > 0;
+  $('addGame').hidden = games.length === 0;
   const hideFilters = games.length < 2;
   document.querySelector('.filters').hidden = hideFilters;
-  if (hideFilters) {
-    $('search').value = '';
-    $('systemFilter').value = '';
-  }
+  if (hideFilters) clearFilters();
   const items = games.filter(g => g.title.toLowerCase().includes($('search').value.toLowerCase()) &&
     (!$('systemFilter').value || g.system === $('systemFilter').value));
   const recentFirst = (a,b) => Number(new Date(b.lastPlayed || 0)) - Number(new Date(a.lastPlayed || 0));
@@ -217,11 +225,18 @@ async function refresh() {
 }
 for (const system of systems) $('systemFilter').add(new Option(system.name, system.id));
 async function ingest(files) {
+  const started = version;
+  let imported = false;
   for (const file of files) {
-    try { await importROM(file); notify(t('Imported {game}',{game:file.name})); }
-    catch (error) { report(error); }
+    try {
+      await importROM(file);
+      imported = true;
+      notify(t('Imported {game}',{game:file.name}));
+    } catch (error) { report(error); }
   }
+  if (imported) clearFilters();
   await refresh();
+  if (started !== version) return;
   if (invitation) await openInvitation();
   else location.hash = 'library';
 }
@@ -234,7 +249,16 @@ $('romFiles').onchange = async event => {
 };
 document.ondragover = event => { if (event.dataTransfer.types.includes('Files')) { event.preventDefault(); document.body.classList.add('drag'); } };
 document.ondragleave = event => { if (!event.relatedTarget) document.body.classList.remove('drag'); };
-document.ondrop = event => { event.preventDefault(); document.body.classList.remove('drag'); if(event.dataTransfer.files.length) ingest([...event.dataTransfer.files]).catch(report); };
+document.ondrop = event => {
+  event.preventDefault();
+  document.body.classList.remove('drag');
+  if (!event.dataTransfer.files.length) return;
+  if (current) {
+    notify('Return to the library before importing games.');
+    return;
+  }
+  ingest([...event.dataTransfer.files]).catch(report);
+};
 $('exit').onclick = () => { stop(); location.hash = 'library'; };
 for (const id of ['search','systemFilter','sort']) $(id).oninput = renderLibrary;
 async function biosStatus() {
@@ -341,14 +365,23 @@ window.addEventListener('keydown', event => {
     event.preventDefault();
     toggleSpeed();
   }
-  if (event.key === 'Escape' && document.body.classList.contains('expanded')) leaveExpanded();
+  if (event.key === 'Escape' && !document.querySelector('dialog[open]')) {
+    if (!$('playActions').hidden) {
+      closeMenu();
+      $('playMenu').focus();
+    } else if (document.body.classList.contains('expanded')) leaveExpanded();
+  }
 });
 function closeMenu() {
   $('playActions').hidden = true;
   $('playMenu').setAttribute('aria-expanded', 'false');
 }
+document.addEventListener('pointerdown', event => {
+  if (!$('playActions').hidden && !event.target.closest('#playMenu, #playActions')) closeMenu();
+});
 $('playMenu').onclick = () => {
   $('playActions').hidden = !$('playActions').hidden;
+  $('playActions').scrollTop = 0;
   $('playMenu').setAttribute('aria-expanded', String(!$('playActions').hidden));
 };
 function leaveExpanded() {
@@ -410,6 +443,7 @@ async function startTrade(game, token) {
     stopWatch?.();
     stopWatch = null;
     current = game;
+    $('notice').hidden = true;
     try { sessionStorage.setItem('retro.active-game',game.id); } catch {}
     location.hash = 'emulator';
     navigate();

@@ -4,6 +4,7 @@ export default {
   "Game Library": "游戏库",
   "Game library": "游戏库",
   "Settings": "设置",
+  "Return to the library before importing games.": "请先返回游戏库再导入游戏。",
   "Import game": "导入游戏",
   "Search games": "搜索游戏",
   "Filter by system": "按机型筛选",

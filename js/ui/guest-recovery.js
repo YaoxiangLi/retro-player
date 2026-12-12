@@ -9,7 +9,12 @@ export function mountGuestRecovery() {
   async function render() {
     const [games,copies]=await Promise.all([listGames(),listGuestCopies()]);
     const gba=games.filter(game=>game.system==='gba');
-    $('guestRecoveryGame').replaceChildren(...gba.map(game=>new Option(game.title,game.id)));
+    const selector=$('guestRecoveryGame');
+    const selected=selector.value;
+    selector.replaceChildren(...gba.map(game=>new Option(game.title,game.id)));
+    if (gba.some(game=>game.id===selected)) selector.value=selected;
+    $('guestRecoveryFile').disabled=!gba.length;
+    $('guestRecoveryStatus').textContent=gba.length ? '' : t('Matching ROM required');
     const list=$('guestCopies');
     list.replaceChildren();
     if (!copies.length) list.textContent=t('No guest copies on this device.');
@@ -47,7 +52,10 @@ export function mountGuestRecovery() {
       row.append(download,remove);list.append(row);
     }
   }
-  details.ontoggle=()=>{if (details.open) render().catch(error=>status(error.message));};
+  function refresh() {
+    if (details.open) render().catch(error=>status(error.message));
+  }
+  details.ontoggle=refresh;
   $('guestRecoveryFile').onchange=async event=>{
     const file=event.target.files[0],id=$('guestRecoveryGame').value;
     event.target.value='';
@@ -61,4 +69,5 @@ export function mountGuestRecovery() {
       status(queued?'Ready to restore. Open the matching game from your library.':'This recovery was already queued or restored.');
     } catch(error) {status(error.message);}
   };
+  return refresh;
 }

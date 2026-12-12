@@ -49,11 +49,7 @@ function cartridge() {
 async function verifyGame(page, PNG) {
     const url = process.env.TEST_URL || 'http://localhost:8000/retro-player/';
     const errors = [];
-    page.on('pageerror', error => {
-      // Chromium headless can deny the optional screen-awake request.
-      if (error.message === 'Wake Lock permission request denied') console.warn(error.message);
-      else errors.push(error.message);
-    });
+    page.on('pageerror', error => errors.push(error.message));
     page.on('request', req => {
       if (/^https?:/.test(req.url()) && !req.url().startsWith(url)) errors.push('Unexpected request ' + req.url());
     });

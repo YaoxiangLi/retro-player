@@ -34,9 +34,7 @@ async function verifyTrade(browser, url, ending='guest') {
       });
     }
     for (const page of [host,guest]) {
-      page.on('pageerror',error=>{
-        if (error.message !== 'Wake Lock permission request denied') errors.push(error.message);
-      });
+      page.on('pageerror',error=>errors.push(error.message));
     }
     if (ending==='duplicate') await guest.addInitScript(()=>{
       const send=RTCDataChannel.prototype.send;
