@@ -19,6 +19,45 @@ for (const scenario of ['refresh-replay','wrong-rom','quota','corrupt','rollback
 }
 test('room input and disconnect',async({browser})=>verifyRoom(browser,url));
 test('solo saves',async({page})=>verifySaves(page,PNG,url));
+for (const system of ['gba','nds']) test(system+' reset shortcut',async({page})=>{
+  await page.goto(url+'#settings');
+  const field=page.locator('#resetKey');
+  await page.waitForFunction(()=>!!document.querySelector('#resetKey').onchange);
+  await expect(field).toHaveValue('Shift+KeyR');
+  const code=system==='gba'?'Shift+KeyR':'KeyR';
+  if (system==='nds') await field.selectOption(code);
+  await page.goto(url+'#library');
+  await page.locator('#romFiles').setInputFiles({
+    name:'Reset.'+system,mimeType:'application/octet-stream',
+    buffer:system==='gba'?require('./link/cartridge.cjs')():ds.cartridge()
+  });
+  await page.locator('#games button.primary').click();
+  await page.locator('#speed:enabled').waitFor();
+  const frame=page.frames().find(f=>f.url().endsWith('/player.html'));
+  await frame.evaluate(()=>{
+    const manager=EJS_emulator.gameManager;
+    const restart=manager.restart.bind(manager);
+    window.resets=0;
+    manager.restart=()=>{window.resets++;restart();};
+  });
+  const canvas=frame.locator('canvas').first();
+  const shortcut=system==='gba'?'Shift+r':'r';
+  await canvas.click();
+  await page.keyboard.press(system==='gba'?'r':'Shift+r');
+  expect(await frame.evaluate(()=>window.resets)).toBe(0);
+  await page.keyboard.press(shortcut);
+  expect(await frame.evaluate(()=>window.resets)).toBe(1);
+  await page.locator('#playMenu').focus();
+  if (system==='gba') await page.keyboard.down('Shift');
+  await page.keyboard.down('r');
+  await page.keyboard.down('r');
+  await page.keyboard.up('r');
+  if (system==='gba') await page.keyboard.up('Shift');
+  expect(await frame.evaluate(()=>window.resets)).toBe(2);
+  await page.locator('#playMenu').click();
+  await page.keyboard.press(shortcut);
+  expect(await frame.evaluate(()=>window.resets)).toBe(2);
+});
 test('DS rotation',async({page})=>ds(page,PNG,url,{rotate:true}));
 test('Android Chrome touch layout',async({browser})=>{
   const context=await browser.newContext(devices['Pixel 7']);

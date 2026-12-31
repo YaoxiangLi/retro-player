@@ -299,6 +299,8 @@ async function initialize() {
   for (const [code, label] of Object.entries(speedKeys)) $('speedKey').add(new Option(t(label),code));
   $('speedRatio').value = String(settings.speedRatio);
   $('speedRatio').onchange = () => setSettings({speedRatio: Number($('speedRatio').value)}).catch(report);
+  $('resetKey').value = settings.resetKey;
+  $('resetKey').onchange = () => setSettings({resetKey: $('resetKey').value}).catch(report);
   $('speedKey').value = settings.speedKey;
   $('speedKey').onchange = () => setSettings({speedKey: $('speedKey').value}).catch(report);
   for (const key of ['pixelated','fullscreen','cheats']) $(key).checked = settings[key];
@@ -361,6 +363,9 @@ function toggleSpeed() {
 $('speed').onclick = toggleSpeed;
 window.addEventListener('retro-speed', event => showSpeed(event.detail));
 window.addEventListener('keydown', event => {
+  if (current && emulator.session?.started && !$('emulator').hidden && $('playActions').hidden) {
+    emulator.session.frame.contentWindow.retroControls?.resetShortcut(event);
+  }
   if (current && !document.querySelector('dialog[open]') && isSpeedShortcut(event, activeSpeedKey)) {
     event.preventDefault();
     toggleSpeed();
@@ -480,6 +485,13 @@ async function startTrade(game, token) {
 }
 $('tradeGame').onclick = () => startTrade(current);
 
+window.addEventListener('retro-save-imported', async event => {
+  const game = current;
+  const session = emulator.session;
+  if (!game || !session?.started || event.detail !== session.frame.contentWindow) return;
+  await play(game);
+  if (current === game && emulator.session?.started) notify('Save imported. Continue in the game.');
+});
 for (const [id,action] of [['exportSave','exportFile'],['importSave','chooseFile']]) {
   $(id).onclick = () => {
     closeMenu();

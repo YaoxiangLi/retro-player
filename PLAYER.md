@@ -8,6 +8,10 @@ Wait for **Ready offline** in the library on your first visit. On an iPhone or i
 
 Tap the speed button or press **F** to toggle fast-forward, including in fullscreen. Pick **2×**, **3×**, or **4×** under **Settings → Fast-forward speed**. The selected speed is a target and depends on the device and game. Choose a different keyboard shortcut under **Settings → Fast-forward key**. For a Bluetooth or USB controller, use **Menu → Set fast-forward button** to bind a spare button. Press it once for fast-forward and again for normal speed. **Identify buttons** can remap the full controller.
 
+Press **Shift + R** to reset a single-player game. This restarts the cartridge and discards unsaved progress. Under **Settings → Reset game shortcut**, choose **R** or **Off** if preferred. A single **R** takes priority over other bindings for that key.
+
+For GBA, hold **B** on the keyboard to rewind and release it to resume. The console’s B button is still **X**. You can change the rewind key in **Control Settings**. Existing custom bindings and explicit rewind preferences are preserved. Rewind uses memory and only covers recent play in the current session. With rewind enabled, importing a GBA save reopens the game to clear the previous rewind history. This ends any active watch session.
+
 Cheats are disabled by default. Turn on **Settings → Enable cheats** before launching a game to show the emulator’s cheat menu.
 
 While a game is running, choose **Menu → Invite to watch** and send the private link to a friend. Opening the link starts watching automatically. Open the same menu to stop sharing. Watching needs an internet connection and a browser with game capture support. Invitations use PeerJS public signaling and its free relay when available. Each invite supports one viewer. If the browser starts the stream muted, tap **Enable sound**. Shared sound follows the host’s game volume.

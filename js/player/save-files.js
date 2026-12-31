@@ -51,7 +51,11 @@ export function cartridgeFiles(runtime, title, core, notify) {
         await sync();
         throw error;
       }
-      notify('Save imported. Continue in the game.');
+      // A warm reset retains the previous rewind history and can leave the
+      // game showing old SRAM. Reopen the cartridge after the file commits.
+      if (core === 'gba' && runtime.rewindEnabled) {
+        parent.dispatchEvent(new CustomEvent('retro-save-imported', {detail:window}));
+      } else notify('Save imported. Continue in the game.');
     } catch (error) { notify(error.message); }
     finally { importing = false; }
   }

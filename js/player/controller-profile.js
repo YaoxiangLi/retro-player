@@ -72,7 +72,8 @@ export function identifyButtons(dialog, core, refresh, speedOnly = false) {
   poll();
 }
 
-export function attachControls(runtime, core, shortcut, ratio, updateTouch) {
+export function attachControls(runtime, core, settings, updateTouch) {
+  const {speedKey:shortcut, speedRatio:ratio, resetKey} = settings;
   let active = '', profile, speedBinding, speedHeld = false, previous = new Set();
   const fullscreenSpeed = document.createElement('button');
   fullscreenSpeed.className = 'fullscreen-speed';
@@ -155,6 +156,26 @@ export function attachControls(runtime, core, shortcut, ratio, updateTouch) {
   speed(false);
   updateTouch(false);
   poll();
+  // A tab switch can swallow the keyup for a held rewind key.
+  function releaseRewind() {
+    if (runtime.rewindEnabled) manager.simulateInput(0, 28, 0);
+  }
+  window.addEventListener('blur', releaseRewind);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) releaseRewind();
+  });
+  function resetShortcut(event) {
+    if (!resetKey || event.code !== 'KeyR' || event.shiftKey !== (resetKey === 'Shift+KeyR') ||
+        event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.isComposing ||
+        event.defaultPrevented || event.target.closest?.('input, select, textarea, [contenteditable]') ||
+        parent.document.querySelector('dialog[open]') || runtime.isNetplay || runtime.isPopupOpen() ||
+        runtime.settingsMenu.style.display !== 'none') return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    releaseRewind();
+    manager.restart();
+  }
+  window.addEventListener('keydown', resetShortcut, true);
   window.addEventListener('keydown', event => {
     if (event.key === 'Escape') parent.dispatchEvent(new Event('retro-exit-expanded'));
     if (isSpeedShortcut(event, shortcut) &&
@@ -164,5 +185,5 @@ export function attachControls(runtime, core, shortcut, ratio, updateTouch) {
       toggleSpeed();
     }
   }, true);
-  window.retroControls = {toggleSpeed, refreshPad() { active = ''; }};
+  window.retroControls = {toggleSpeed, resetShortcut, refreshPad() { active = ''; }};
 }

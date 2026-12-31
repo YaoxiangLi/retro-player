@@ -50,6 +50,8 @@ export default {
   "Crisp pixels": "清晰像素",
   "Prefer fullscreen": "优先全屏",
   "Fast-forward speed": "快进倍速",
+  "Reset game shortcut": "重启游戏快捷键",
+  "Reset restarts the game and loses unsaved progress. In GBA games, hold B to rewind. Change the binding in Control Settings.": "重启游戏会丢失未保存的进度。GBA 游戏默认按住键盘 B 键倒带，可在模拟器的“控制设置”中更改快退按键。",
   "Fast-forward key": "快进快捷键",
   "Enable cheats": "启用金手指",
   "Changes apply on the next launch. Open Controls in the player to remap keyboard and gamepad buttons.": "设置将在下次启动游戏时生效。要更改键盘或手柄映射，请打开模拟器的按键设置。",

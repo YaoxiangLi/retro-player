@@ -84,7 +84,7 @@ window.startRetroPlayer = async ({ id, title, core, romURL, settings, tradeSave 
       window.retroSaveFiles = cartridgeFiles(runtime,title,core,message=>runtime.displayMessage(t(message)));
       const updateTouch = attachTouchControls(runtime, core);
       if (core === 'nds') window.setDsDisplay = attachDsDisplay(runtime,settings.ndsDisplay);
-      attachControls(runtime, core, settings.speedKey, settings.speedRatio, updateTouch);
+      attachControls(runtime, core, settings, updateTouch);
       onStart();
     }
   });

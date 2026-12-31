@@ -74,6 +74,11 @@ async function verifySaves(page, PNG, url) {
   }
 
   await color(0);
+  await page.waitForTimeout(1500);
+  await setColor('z', 2);
+  await page.keyboard.down('b');
+  try { await color(0); }
+  finally { await page.keyboard.up('b'); }
   await setColor('z', 2);
   await click('Pause');
   await page.locator('#state').filter({hasText:'Paused'}).waitFor();
@@ -82,6 +87,8 @@ async function verifySaves(page, PNG, url) {
   await page.keyboard.press('1');
   await setColor('x',0);
   await page.keyboard.press('2');
+  await color(2);
+  await page.keyboard.press('Shift+r');
   await color(2);
   await click('Restart');
   await color(2);

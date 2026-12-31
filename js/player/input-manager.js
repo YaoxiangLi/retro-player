@@ -12,7 +12,8 @@ export const gbaControls = {
     11: { value: 's', value2: 'RIGHT_TOP_SHOULDER' },
     24: { value: '1' },
     25: { value: '2' },
-    26: { value: '3' }
+    26: { value: '3' },
+    28: { value: 'b' }
   },
   1: {}, 2: {}, 3: {}
 };

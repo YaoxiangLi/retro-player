@@ -9,7 +9,7 @@ export function isSpeedShortcut(event, code) {
     !event.target.closest?.('input, select, textarea, [contenteditable]'));
 }
 
-const defaults = { stateLocation: 'browser', scale: 'fit', volume: 0.8, pixelated: true, fullscreen: false, cheats: false, speedKey: 'KeyF', speedRatio: 2, ndsDisplay:defaultDsDisplay };
+const defaults = { stateLocation: 'browser', scale: 'fit', volume: 0.8, pixelated: true, fullscreen: false, cheats: false, speedKey: 'KeyF', resetKey: 'Shift+KeyR', speedRatio: 2, ndsDisplay:defaultDsDisplay };
 export async function getSettings() {
   return { ...defaults, ...(await read('settings', 'get', 'global')) };
 }
@@ -26,6 +26,7 @@ export function setSettings(update) {
     patch.ndsDisplay = {layout:display.layout, scale:display.scale, x:display.x, y:display.y};
   }
   if ([2, 3, 4].includes(update.speedRatio)) patch.speedRatio = update.speedRatio;
+  if (['Shift+KeyR', 'KeyR', ''].includes(update.resetKey)) patch.resetKey = update.resetKey;
   if (Object.hasOwn(speedKeys, update.speedKey)) patch.speedKey = update.speedKey;
   for (const key of ['pixelated', 'fullscreen', 'cheats']) {
     if (typeof update[key] === 'boolean') patch[key] = update[key];
