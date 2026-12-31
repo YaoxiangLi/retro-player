@@ -12,7 +12,9 @@ Cheats are disabled by default. Turn on **Settings → Enable cheats** before la
 
 While a game is running, choose **Menu → Invite to watch** and send the private link to a friend. Opening the link starts watching automatically. Open the same menu to stop sharing. Watching needs an internet connection and a browser with game capture support. Invitations use PeerJS public signaling and its free relay when available. Each invite supports one viewer. If the browser starts the stream muted, tap **Enable sound**. Shared sound follows the host’s game volume.
 
-If the invitation service is blocked, choose **Connect through chat** in the sharing panel and send the new invite. Your friend creates a request code and sends it back. Paste it, then send the reply code for them to paste. Use a private conversation with your friend. Both browsers still need a direct connection or reachable TURN relay for the stream.
+The invitation service sees network candidates for a temporary WebRTC data channel. The game connection details are encrypted using the private invite.
+
+If the invitation service is blocked, both people can choose **Connect through chat** in the same room after a failed connection. Keep the original invite open. If your friend has no link yet, send the chat invite from the sharing panel. Your friend creates a request code and sends it back. Paste it, then send the reply code for them to paste. Use a private conversation with your friend. Both browsers still need a direct connection or reachable TURN relay for the stream.
 
 During a watch session, open **Chat and voice** to send messages or turn on your microphone. The host can reopen **Invite to watch** to find it. Each person controls their own microphone, which starts off. If your browser blocks incoming voice audio, use **Play voice audio**. The game mute button controls game sound separately.
 

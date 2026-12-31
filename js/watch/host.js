@@ -226,7 +226,7 @@ function startSession(game, invitation, visible, notify, stopSharing, reconnect)
       timer = setTimeout(() => connect(route), Math.min(15000, 1000 * 2 ** Math.min(4,failures++)));
     }
     try {
-      signal = openConnection(hostId, secret, {onMessage:message, onFailure:failed, endpoint:route, onReady() {
+      signal = openConnection(hostId, secret, {watch:true, onMessage:message, onFailure:failed, endpoint:route, onReady() {
         if (closed || throughChat) return;
         failures = 0;
         showInvite(route);

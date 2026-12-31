@@ -1,5 +1,5 @@
 export default {
-  "Ask your friend to choose Connect through chat for a backup invite.": "请让好友选择“通过聊天传递连接码”，再发送备用邀请。",
+  "Ask your friend to choose Connect through chat in the same room.": "请和好友在当前房间选择“通过聊天传递连接码”，无需重发邀请。",
   "Main navigation": "主导航",
   "Game Library": "游戏库",
   "Game library": "游戏库",

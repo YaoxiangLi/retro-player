@@ -264,15 +264,26 @@ test('Chinese and English persist across offline reload, games and Watch',async(
 });
 
 test('Watch keeps relay edits during a failed connection',async({page})=>{
-  await page.routeWebSocket('wss://0.peerjs.com/**',socket=>socket.close());
+  const attempts=[];
+  await page.routeWebSocket('wss://0.peerjs.com/**',socket=>{
+    attempts.push(new URL(socket.url()).searchParams.get('id'));
+    return socket.close({code:1008});
+  });
   await page.goto(url+'watch.html#AAAAAAAAAAAAAAAAAAAAAA');
   await page.locator('#join').waitFor();
+  expect(attempts).toHaveLength(3);
+  expect(new Set(attempts).size).toBe(1);
   await page.locator('#viewerNetwork summary').click();
   const relay=page.locator('input[name=relay]');
   await relay.fill('turn:example.org:3478');
   await page.waitForTimeout(5500);
   await expect(relay).toHaveValue('turn:example.org:3478');
   await expect(page.locator('#join')).toBeVisible();
+  await page.locator('#fallback').click();
+  await expect(page.locator('#join')).toHaveText('Create request code');
+  expect(new URL(page.url()).hash).toBe('#AAAAAAAAAAAAAAAAAAAAAA');
+  await page.locator('#join').click();
+  await expect(page.locator('#requestCode')).toBeVisible({timeout:12000});
 });
 
 test('phone settings fit and open recovery follows library changes',async({page})=>{

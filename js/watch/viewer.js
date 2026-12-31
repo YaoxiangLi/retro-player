@@ -5,6 +5,11 @@ import {showCode} from './chat-code.js';
 import {createConversation} from './conversation.js';
 
 import {decodeRoomInvitation} from './room-invite.js';
+// A returning viewer may have the player cached. Use its refresh path without
+// downloading the emulator for visitors who only open a watch link.
+if (navigator.serviceWorker?.controller && performance.getEntriesByType('navigation')[0]?.type === 'reload') {
+  await (await import('../offline.js')).playerReady;
+}
 let invitation;
 try { invitation = await decodeRoomInvitation(location.hash,'watch'); } catch { invitation = {}; }
 const {host:hostId, key, endpoint} = invitation;
@@ -13,6 +18,13 @@ const networkPanel = document.getElementById('viewerNetwork');
 mountNetworkSettings(networkPanel);
 const guestId = randomId(), video = document.getElementById('game');
 const join = document.getElementById('join'), sound = document.getElementById('sound');
+const fallback = document.getElementById('fallback');
+fallback.onclick = () => {
+  clearTimeout(retryTimer);
+  const url = new URL(location.href);
+  url.searchParams.set('chat', '1');
+  location.replace(url);
+};
 const codes = document.getElementById('chatCodes');
 initializeLanguage();
 const status = message => { document.getElementById('status').textContent = t(message); };
@@ -21,6 +33,7 @@ function stop(reason, retry = true) {
   if (closed) return;
   closed = true;
   clearTimeout(timeout);
+  clearTimeout(retryTimer);
   clearInterval(resend);
   signal?.close();
   conversation?.close();
@@ -28,6 +41,7 @@ function stop(reason, retry = true) {
   video.srcObject = null;
   video.hidden = sound.hidden = codes.hidden = true;
   join.hidden = !retry;
+  fallback.hidden = !retry || throughChat;
   join.textContent = t('Try again');
   join.onclick = () => location.reload();
   status(reason);
@@ -36,7 +50,7 @@ function stop(reason, retry = true) {
 let retryTimer;
 // Let the viewer finish editing the relay before explicitly retrying.
 networkPanel.addEventListener('toggle', () => {
-  if (networkPanel.open) clearTimeout(retryTimer);
+  if (closed && networkPanel.open) clearTimeout(retryTimer);
 });
 window.addEventListener('pagehide', () => { stop('Viewing ended.', false); clearTimeout(retryTimer); });
 if (!validId(hostId) || !/^[0-9a-f]{64}$/.test(key || '')) stop('Open the private invitation sent by your friend.', false);
@@ -48,7 +62,7 @@ else if (throughChat) {
 if (!closed) join.onclick = () => {
   join.hidden = true;
   status('Connecting to your friend…');
-  timeout = setTimeout(() => stop('Waiting for the host. Check that sharing is on.'), throughChat ? 300000 : 20000);
+  timeout = setTimeout(() => stop('Waiting for the host. Check that sharing is on.'), throughChat ? 300000 : 50000);
   try {
     transport = makePeer(stop);
     const {peer} = transport;
@@ -83,8 +97,15 @@ if (!closed) join.onclick = () => {
       if (payload?.action !== 'watch' || payload.sdp?.type !== 'answer') return;
       if (answering) return;
       answering = true;
+      fallback.hidden = true;
       clearInterval(resend);
-      await peer.setRemoteDescription(payload.sdp);
+      try { await peer.setRemoteDescription(payload.sdp); }
+      catch (error) {
+        answering = false;
+        if (throughChat) throw error;
+        return stop(error.message);
+      }
+      signal?.close();
       if (payload.conversation && !closed) {
         conversation.connect(chat);
         conversation.enableVoice(voice);
@@ -123,18 +144,32 @@ if (!closed) join.onclick = () => {
         finally { submit.disabled = false; }
       };
     }
-    signal = openConnection(guestId, key, {onFailure:reason => {
-      stop(t(reason) + ' ' + t('Ask your friend to choose Connect through chat for a backup invite.'));
-    }, endpoint, async onReady() {
-      try {
-        const sdp = await offer;
-        if (closed) return;
-        status('Connecting to the live stream…');
-        const sendOffer = () => signal.send(hostId, 'OFFER', {action:'join', sdp, conversation:true});
-        resend = setInterval(() => sendOffer().catch(error => stop(error.message)), 3500);
-        await sendOffer();
-      } catch (error) { stop(error.message); }
-    }, onMessage:receive});
+    let retries = 0;
+    function connect() {
+      if (closed || answering) return;
+      const attempt = signal = openConnection(guestId, key, {watch:true, endpoint, onMessage:receive,
+        onFailure(reason) {
+          if (closed || answering) return;
+          clearInterval(resend);
+          signal = null;
+          if (retries >= 2) return stop(t(reason) + ' ' + t('Ask your friend to choose Connect through chat in the same room.'));
+          status('Reconnecting… You can also connect through chat.');
+          fallback.hidden = false;
+          retryTimer = setTimeout(connect, 1000 * ++retries);
+        },
+        async onReady() {
+          const [sdp] = await Promise.all([offer, attempt.prepare(hostId)]);
+          if (closed || answering || signal !== attempt) return;
+          status('Connecting to the live stream…');
+          const sendOffer = () => attempt.send(hostId, 'OFFER', {action:'join', sdp, conversation:true});
+          resend = setInterval(() => sendOffer().catch(error => {
+            if (!closed && !answering && signal === attempt) stop(error.message);
+          }), 3500);
+          await sendOffer();
+        }
+      });
+    }
+    connect();
   } catch (error) { stop(error.message); }
 };
 if (!closed && !throughChat) join.click();

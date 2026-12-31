@@ -23,6 +23,11 @@ async function routeSignalingAt(endpoint,...pages) {
       peers.set(id, socket);
       socket.onMessage(packet => {
         const {dst,type,payload} = JSON.parse(packet);
+        if (payload?.type === 'data') {
+          assert.match(payload.sdp.sdp, /m=application /);
+          assert.equal(payload.sdp.type, type.toLowerCase());
+          if (type === 'ANSWER') assert.equal(payload.metadata, undefined);
+        }
         if (dst) received.push([type,peers.has(dst)]);
         if (dst) peers.get(dst)?.send(JSON.stringify({type,src:id,dst,payload}));
       });
